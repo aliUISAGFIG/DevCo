@@ -9,6 +9,9 @@ import { Protected } from '@/features/auth/Protected';
 import { Conversation } from '@/features/unterhaltungen/Conversation';
 import { db, demoPassword } from '@/mocks/data';
 import { api } from '@/api/endpoints';
+import { http, HttpResponse } from 'msw';
+import { server } from './setup';
+import { apiBase } from '@/app/config/env';
 
 describe('Authentifizierung', () => {
   it('validiert die Registrierung und erstellt bei Erfolg ein leeres Profil mit Session', async () => {
@@ -46,6 +49,57 @@ describe('Authentifizierung', () => {
     await user.click(screen.getByRole('button', { name: 'Anmelden' }));
     expect(await screen.findByText('Zielanzeige')).toBeVisible();
     expect(db.sessionId).toBe(1);
+  });
+  it('zeigt eine verständliche Meldung bei zu vielen Anmeldeversuchen', async () => {
+    const meldung =
+        'Zu viele Anfragen. Bitte versuche es in einer Minute erneut.';
+
+    server.use(
+        http.post(`${apiBase}/api/anmeldung`, () =>
+            HttpResponse.json(
+                {
+                  timestamp: new Date().toISOString(),
+                  status: 429,
+                  code: 'RATE_LIMIT_EXCEEDED',
+                  message: meldung,
+                  path: '/api/anmeldung',
+                  fieldErrors: {},
+                },
+                {
+                  status: 429,
+                  headers: {
+                    'Retry-After': '60',
+                  },
+                },
+            ),
+        ),
+    );
+
+    const user = userEvent.setup();
+
+    renderPage(<LoginForm />);
+
+    await user.type(
+        screen.getByLabelText('E-Mail'),
+        'lena@example.com',
+    );
+
+    await user.type(
+        screen.getByLabelText('Passwort'),
+        'TestPasswort123',
+    );
+
+    await user.click(
+        screen.getByRole('button', {
+          name: 'Anmelden',
+        }),
+    );
+
+    expect(
+        await screen.findByRole('alert'),
+    ).toHaveTextContent(meldung);
+
+    expect(db.sessionId).toBeNull();
   });
   it('leitet Gäste von geschützten Seiten zur Anmeldung weiter', async () => {
     const result = renderPage(<Protected />, '/', [

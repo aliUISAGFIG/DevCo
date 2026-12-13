@@ -1,5 +1,6 @@
 package de.edameh.config;
 
+import de.edameh.auth.security.AuthRateLimiter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,7 +17,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerExceptionResolver;
-
+import org.springframework.beans.factory.annotation.Value;
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -79,12 +81,19 @@ public class SecurityConfig {
     }
 
     @Bean
-    public UrlBasedCorsConfigurationSource corsConfigurationSource() {
+    public UrlBasedCorsConfigurationSource corsConfigurationSource(
+            @Value("${edameh.security.cors.allowed-origins:}") //با @Value مقدار تنظیم زیر رو از فایل application.properties یا Profile فعال دریافت می‌کنیم:
+            String erlaubteOrigins
+    ) {
 
         CorsConfiguration corsConfiguration = new CorsConfiguration();
 
-        corsConfiguration.setAllowedOrigins(
-                List.of("http://localhost:5173"));
+        List<String> origins = Arrays.stream(erlaubteOrigins.split(","))
+                .map(String::strip)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
+
+        corsConfiguration.setAllowedOrigins(origins);
 
         corsConfiguration.setAllowedMethods(
                 List.of("GET",
@@ -99,6 +108,8 @@ public class SecurityConfig {
                         "X-XSRF-TOKEN"));
 
         corsConfiguration.setAllowCredentials(true);
+
+        corsConfiguration.validateAllowCredentials();
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
@@ -118,8 +129,45 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CookieCsrfTokenRepository csrfTokenRepository() {
-        return CookieCsrfTokenRepository.withHttpOnlyFalse();
+    public CookieCsrfTokenRepository csrfTokenRepository(
+            @Value("${server.servlet.session.cookie.secure:false}")
+            boolean secure
+    ) {
+
+        CookieCsrfTokenRepository repository =
+                CookieCsrfTokenRepository.withHttpOnlyFalse();
+
+        repository.setCookieCustomizer(cookie -> cookie
+                .secure(secure)
+                .sameSite("Lax") //ارسال Cookie در درخواست‌های Cross-Site رو محدود می‌کنه.
+                .path("/") // باعث می‌شه Cookie در تمام مسیرهای سایت قابل استفاده باشه، نه فقط یک مسیر خاص.
+        );
+
+        return repository;
+    }
+
+    @Bean
+    public AuthRateLimiter authRateLimiter(
+            @Value("${edameh.security.rate-limit.enabled:false}")
+            boolean aktiviert,
+
+            @Value("${edameh.security.rate-limit.ip-max:10}")
+            int ipMax,
+
+            @Value("${edameh.security.rate-limit.account-max:5}")
+            int kontoMax,
+
+            @Value("${edameh.security.rate-limit.global-max:120}")
+            int globalMax
+    ) {
+
+        return new AuthRateLimiter(
+                aktiviert,
+                ipMax,
+                kontoMax,
+                globalMax,
+                System::nanoTime
+        );
     }
 
 

@@ -2,6 +2,7 @@ package de.edameh.auth.controller;
 
 
 import de.edameh.auth.dto.AnmeldungRequest;
+import de.edameh.auth.security.AuthRateLimiter;
 import de.edameh.auth.service.AnmeldungService;
 import de.edameh.auth.service.SessionAnmeldungService;
 import de.edameh.benutzer.dto.BenutzerResponse;
@@ -21,15 +22,20 @@ public class AnmeldungController {
 
     private final AnmeldungService anmeldungService;
     private final SessionAnmeldungService sessionAnmeldungService;
+    private final AuthRateLimiter authRateLimiter;
 
     @PostMapping("/anmeldung")
     public BenutzerResponse anmelden(
             @Valid @RequestBody AnmeldungRequest request,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
-    )
+    ) {
 
-    {
+        authRateLimiter.pruefe(
+                httpRequest.getRemoteAddr(), // این متد آدرس IP طرف متصل به سرور رو برمی‌گردونه
+                request.eMail()
+        );
+
         BenutzerResponse benutzer =
                 anmeldungService.anmelden(request);
 

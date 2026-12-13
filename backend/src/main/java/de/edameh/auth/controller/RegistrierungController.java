@@ -2,6 +2,7 @@ package de.edameh.auth.controller;
 
 
 import de.edameh.auth.dto.RegistrierungRequest;
+import de.edameh.auth.security.AuthRateLimiter;
 import de.edameh.auth.service.RegistrierungService;
 import de.edameh.auth.service.SessionAnmeldungService;
 import de.edameh.benutzer.dto.BenutzerResponse;
@@ -21,7 +22,7 @@ public class RegistrierungController {
 
     private final RegistrierungService registrierungService;
     private final SessionAnmeldungService sessionAnmeldungService;
-
+    private final AuthRateLimiter authRateLimiter;
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping("/registrierung")
@@ -29,8 +30,14 @@ public class RegistrierungController {
                                           HttpServletRequest httpRequest,
                                           HttpServletResponse httpResponse)
     {
-        BenutzerResponse benutzer = registrierungService.registrierung(request);
+
+        authRateLimiter.pruefe(httpRequest.getRemoteAddr() , request.eMail());
+
+        BenutzerResponse benutzer =
+                registrierungService.registrierung(request);
+
         sessionAnmeldungService.anmelden(benutzer.id(), httpRequest, httpResponse); //Authentication داخل Session ذخیره می‌شود
+
         return benutzer;
     }
 

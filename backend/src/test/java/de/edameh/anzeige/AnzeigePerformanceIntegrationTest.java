@@ -193,7 +193,7 @@ public class AnzeigePerformanceIntegrationTest
 
             for (int i = 0; i < 13; i++) {
 
-                // آگهی‌های عمومی آزمایشی هرکدام صاحب متفاوتی دارند.
+             
                 Benutzer eigentuemer =
                         eigeneAnzeigen
                                 ? gemeinsamerEigentuemer

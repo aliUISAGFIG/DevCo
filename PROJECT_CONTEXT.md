@@ -2,16 +2,16 @@
 
 ## Aktueller Stand
 
-Stand: 2026-12-10, Beginn Backend Review & Security Review (12.1).
+Stand: 2026-12-12, Beginn Backend Review & Security Review (12.3).
 
-- Alle fachlichen MVP-Backend-Endpunkte sind laut Entwickler implementiert und getestet, einschließlich `PATCH /api/unterhaltungen/{id}/gelesen`.
-- Authentifizierung, Benutzer, Kategorie, Technologie, Anzeige, Profil, Unterhaltung und Nachricht sind implementiert.
-- Letzter direkt geprüfter Quellcode: `Edameh Projekt(7).zip` (vor Implementierung des Lesestatus-PATCH). Darin 207 Backend-Tests mit 0 Failures, 0 Errors, 0 Skipped. Der Entwickler meldet auch alle Tests des folgenden Lesestatus-Schritts erfolgreich; die tatsächliche neue Gesamtzahl und die aktuelle Sourcecode-Fassung wurden noch nicht vorgelegt. 220 war der erwartete, nicht verifizierte Gesamtstand.
-- Frontend: 46 erfolgreiche Tests, ESLint, TypeScript und Production Build für den Start mit erster Nachricht laut Entwicklerbericht; Pagination-Anpassung ebenfalls als erfolgreich gemeldet (Sollstand 47). Das zusätzliche Komma `}),,` im letzten ZIP wurde zuvor zur Korrektur benannt; lokaler Korrekturstand ist nicht verifiziert. Echte Frontend-Backend-Integration ist offen.
-- Flyway-Migrationen V1 bis V7. Keine neue Migration für Lesestatus oder Passwortvalidierung vorgesehen.
-- Aktuelle Aufgabe 12.1: BCrypt-Eingabegrenze (72 UTF-8-Bytes) und Laufzeit-Härtung der Anmeldung, mit Tests und synchronisierter Frontend-Validierung. Umsetzung und Testabnahme dieses Schritts stehen aus.
+- Alle fachlichen MVP-Backend-Endpunkte sind implementiert; Review 12.1 (BCrypt-Bytegrenze, Dummy-Hash beim Login) ist im Quellcode von ZIP (8) vorhanden.
+- Letzte direkt geprüfte Quellcodebasis: `Edameh Projekt(8).zip`. Die 30 enthaltenen Surefire-XML-Berichte weisen 232 Backend-Tests, 0 Failures, 0 Errors, 0 Skipped aus. Der Entwickler hat die erfolgreiche Ausführung aller Tests nach Review 12.2 bestätigt. Der erwartete Stand danach ist 237 Backend- und 57 Frontend-Tests; exakte aktuelle Reports und geänderte Quellen wurden nicht erneut vorgelegt.
+- Review 12.2 ist laut Entwickler erfolgreich getestet: OSIV aus, Schutz gegen In-Memory-Pagination, V8 mit zwei partiellen Anzeigenindizes, Offset-Validierung und Query-Regressionstests. Flyway-Zielstand nach 12.2: V1 bis V8. Keine Änderungen an früheren Migrationen.
+- Review 12.3 (aktuell, Ziel): gemeinsame sichere Konfiguration, externes lokales Profil, Produktionsprofil, konfigurierbares CORS, Secure-CSRF-Cookie und Auth-Rate-Limiting. Umsetzung und vollständige Testabnahme noch offen.
+- Die zwei neuen reinen Java-Klassen des Rate Limiters wurden separat unter Java 21 kompiliert und mit einem Standalone-Smoke-Test (IP, E-Mail, global, Fensterablauf, parallele Anfragen) geprüft; keine Ausführung der Maven-, Spring-, Testcontainers- oder Frontend-Tests für 12.3 durch die Dokumentationsprüfung.
+- Echte Frontend-Backend-Integration, finaler Backend Review und Deployment sind offen. Nicht als produktionsbereit deklarieren.
 
-Dokumentationsbasis: `Edameh Projekt(7).zip`, die vollständigen Dokumentationsdateien des Lesestatus-Schritts und die aktuelle Erfolgsmeldung des Entwicklers. Im ZIP hieß die API-Vertragsdatei `api-contract .md`; der kanonische Dateiname lautet `api-contract.md`.
+Dokumentationsbasis: ZIP (8), vollständige Dokumente aus Review 12.2 und anschließende Testbestätigung des Entwicklers. Die ZIP-Datei enthält lokale Konfigurationsdateien (`.env`, `application-local.properties`); nicht öffentlich weitergeben. Keine Geheimnisse in dieser Dokumentation übernommen.
 
 ---
 
@@ -36,17 +36,27 @@ Dokumentationsbasis: `Edameh Projekt(7).zip`, die vollständigen Dokumentationsd
 - `UnterhaltungZugriffService` zentralisiert die Autorisierung. `Propagation.MANDATORY` erzwingt eine bestehende Transaktion; `Unterhaltung.istTeilnehmer()` kapselt die Teilnehmerprüfung. Jeder private Nachrichten-Endpoint prüft den Zugriff eigenständig.
 - Nachrichtenabruf: `PageRequest`, `EntityGraph(attributePaths = "absender")`, Offset-Pagination, absteigende Seitenauswahl und chronologische Ausgabe innerhalb der Seite.
 - Nachrichtenversand: `NachrichtEingabeRequest` wird wiederverwendet; ein atomarer nativer UPDATE mit PostgreSQL `GREATEST` aktualisiert die letzte Aktivität in derselben Transaktion. Der Versand ist nicht idempotent. Der Bulk-UPDATE aktualisiert bereits geladene Entities im Persistence Context nicht automatisch.
-- Lesestatus (laut Entwickler abgenommen): JPQL-Bulk-UPDATE im `NachrichtRepository` für ungelesene Nachrichten des anderen Teilnehmers, `@Transactional` im `NachrichtService`, Autorisierung über `UnterhaltungZugriffService.ladeUnterhaltungFuerTeilnehmer()`. Keine Nachricht-Entities werden für die Änderung geladen; der partielle Index aus V6 unterstützt den Filter. Der Aktivitätszeitpunkt bleibt unverändert. Keine automatische Cache-Bereinigung notwendig, solange die Operation keine Nachricht-Entities lädt oder danach weiterverwendet.
+- Lesestatus: JPQL-Bulk-UPDATE im `NachrichtRepository` für ungelesene Nachrichten des anderen Teilnehmers, `@Transactional` im `NachrichtService`, Autorisierung über `UnterhaltungZugriffService.ladeUnterhaltungFuerTeilnehmer()`. Keine Nachricht-Entities werden für die Änderung geladen; der partielle Index aus V6 unterstützt den Filter. Der Aktivitätszeitpunkt bleibt unverändert. Keine automatische Cache-Bereinigung notwendig, solange die Operation keine Nachricht-Entities lädt oder danach weiterverwendet.
 
-- Security-Review 12.1 (geplant): wiederverwendbare Jakarta-Constraint `@Utf8MaxBytes(72)` für Passwortfelder; UTF-8-Byteprüfung statt einer alleinigen Zeichenzahlgrenze. `AnmeldungService` erzeugt einmalig einen Dummy-BCrypt-Hash und prüft auch bei unbekannter E-Mail genau einmal das eingegebene Passwort. Keine künstliche Wartezeit und keine Aussage über exakt konstante Laufzeit.
+- Security-Review 12.1 (implementiert und getestet): wiederverwendbare Jakarta-Constraint `@Utf8MaxBytes(72)` für Passwortfelder; UTF-8-Byteprüfung statt einer alleinigen Zeichenzahlgrenze. `AnmeldungService` erzeugt einmalig einen Dummy-BCrypt-Hash und prüft auch bei unbekannter E-Mail genau einmal das eingegebene Passwort. Keine künstliche Wartezeit und keine Aussage über exakt konstante Laufzeit.
+
+- Anzeigenlisten: `EntityGraph` lädt Eigentümer und Kategorie; `@BatchSize(50)` auf `technologien` und `arbeitsweisen` bleibt erhalten. Keine ungeprüfte Erweiterung des paginierten Fetch-Plans um Collection-Fetch-Joins.
+- Review 12.2 (laut Entwickler getestet): `spring.jpa.open-in-view=false` und `hibernate.query.fail_on_pagination_over_collection_fetch=true` in der gemeinsamen Konfiguration. DTO-Mapping bleibt innerhalb der Service-Transaktionen.
+- Review 12.2 (laut Entwickler getestet): V8 mit `idx_anzeigen_status_erstellt_nicht_geloescht` auf `(status, erstellt_am DESC, id DESC)` und `idx_anzeigen_eigentuemer_erstellt_nicht_geloescht` auf `(eigentuemer_id, erstellt_am DESC, id DESC)`, jeweils `WHERE geloescht_am IS NULL`. Query-Pläne und tatsächliche Laufzeitverbesserungen sind noch nicht gemessen.
+- Review 12.2 (laut Entwickler getestet): Hibernate-Statistik nur im Query-Regressionstest aktivieren. Für die Anzeige-Listen erwartetes Budget von höchstens sechs vorbereiteten Hibernate-Statements bei einer Seite mit zwölf Anzeigen; Testdaten vorher separat committen. Kein globaler Statistikmodus in Produktion.
+- Review 12.3 (Ziel): Basiskonfiguration mit Schema-Validierung, Flyway, OSIV aus, Session-Timeout 30 Minuten Inaktivität, HttpOnly-Session-Cookie, SameSite=Lax, Cookie-only-Tracking und `spring.web.error.*` ohne interne Fehlerdetails (Spring Boot 4.1).
+- `application-local.properties` aus `src/main/resources` nach `backend/config/` verschieben (Arbeitsverzeichnis `backend`, aktives Profil `local`); bleibt ignoriert. JAR nach `clean package` auf versehentlich enthaltene lokale Konfiguration/Secrets prüfen. `prod` liest Datenbankzugänge ausschließlich aus extern gesetzten Umgebungsvariablen; keine produktiven Secrets in Git oder Vite-Variablen.
+- Review 12.3 (Ziel): gleicher HTTPS-Origin für UI und API, einzelner Backend-Prozess, Bind-Adresse 127.0.0.1, vertrauenswürdiger Reverse Proxy auf demselben Host, `server.forward-headers-strategy=native` (Boot 4.1), ausschließlich explizit vertraute Proxy-Adresse, Forwarded-Header am Proxy überschreiben; echte TLS-/Proxy-Abnahme bleibt offen. CORS-Allowlist konfigurierbar und standardmäßig leer; Localhost nur im lokalen Profil. Beide Cookies sind im Profil `prod` Secure, CSRF-Cookie bleibt HttpOnly=false.
+- Review 12.3 (Ziel): `AuthRateLimiter` als Singleton-Bean, synchronisierte Sliding-Window-Reservierung (60 s) über Deque und getrennte IP-/E-Mail-Maps, globale Obergrenze begrenzt den Speicher. `LongSupplier`/`System.nanoTime` für monotone Zeit und deterministische Tests. Anmeldung und Registrierung teilen Budgets (10 pro IP, 5 pro normalisierter E-Mail, 120 global je Instanz, konfigurierbar); alle zugelassenen gültigen Versuche zählen. Abgelaufene Einträge werden beim nächsten Versuch entfernt. Keine Passwörter im Limiter. Nicht im Standard-Testprofil aktiv, explizite Aktivierung in Rate-Limit-Tests.
+- Review 12.3 (Ziel): Controller prüfen Rate Limiting nach CSRF und Bean Validation, vor DB-/BCrypt-Service. `ZuVieleAuthAnfragenException` wird durch `GlobalExceptionHandler` in 429 `RATE_LIMIT_EXCEEDED` mit `Retry-After: 60` und generischem Text übersetzt. Keine neue Dependency oder Flyway-Migration. Einzelinstanz-Lösung, Neustart leert Zähler; kein vollständiger DDoS-Schutz.
 
 ---
-## Umgesetzte Backend-Module und Authentifizierungsfluss (Stand 2026-11-20)
+## Umgesetzte Backend-Module und Authentifizierungsfluss (Stand 2026-12-11)
 
 - `de.edameh.auth.controller`: `RegistrierungController` (`POST /api/registrierung`), `AnmeldungController` (`POST /api/anmeldung`), `AbmeldungController` (`POST /api/abmeldung`) und `CsrfController` (`GET /api/csrf`).
 - `de.edameh.auth.dto`: `RegistrierungRequest`, `AnmeldungRequest`, `CsrfResponse`; `de.edameh.benutzer.dto.BenutzerResponse` ist das sichere API-Ausgabeformat ohne Passwort/Hash.
 - `RegistrierungService.registrierung(...)`: prüft Passwortbestätigung und bestehende E-Mail, kodiert das Passwort mit BCrypt und speichert `Benutzer` sowie ein leeres `Profil` in einer Transaktion.
-- `AnmeldungService.anmelden(...)`: sucht den vorhandenen Benutzer über `BenutzerRepository.findByeMailIgnoreCase(...)`, validiert das Passwort per `PasswordEncoder.matches(...)` und liefert einen sicheren Benutzer-DTO; der eigentliche Session-Aufbau erfolgt danach im Controller.
+- `AnmeldungService.anmelden(...)`: sucht den vorhandenen Benutzer über `BenutzerRepository.findByeMailIgnoreCase(...)`, validiert das Passwort per `PasswordEncoder.matches(...)` (bei unbekannter E-Mail gegen einen einmalig erzeugten Dummy-Hash) und liefert nur für einen realen, berechtigten Benutzer einen sicheren Benutzer-DTO; der eigentliche Session-Aufbau erfolgt danach im Controller.
 - `SessionAnmeldungService.anmelden(...)`: erstellt/rotiert die Session-ID, setzt `AngemeldeterBenutzer(id)` als Authentifizierungsidentität, speichert den `SecurityContext` über `HttpSessionSecurityContextRepository` und erneuert den CSRF-Token. Wird nach Registrierung und normaler Anmeldung wiederverwendet.
 - `SessionAbmeldungService.abmelden(...)`: verwendet `CsrfLogoutHandler` und `SecurityContextLogoutHandler`, um CSRF-Zustand und Login-Session zu beenden. Kein Löschen von `Benutzer` oder `Profil`.
 - `BenutzerController` / `BenutzerService`: `GET /api/benutzer/ich` liest die ID aus dem authentifizierten Principal, lädt den Benutzer über `findById(...)` neu aus der Datenbank und gibt `BenutzerResponse` zurück.
@@ -56,7 +66,7 @@ Dokumentationsbasis: `Edameh Projekt(7).zip`, die vollständigen Dokumentationsd
 - `BenutzerRepository` und `ProfilRepository`: Spring Data JPA; die physische Profiltabelle heißt `profile` und das Package ebenfalls `profile`.
 - Flyway V3: Unique-Index `uq_benutzer_email_lower` auf `lower(e_mail)`; frühere Flyway-Dateien bleiben unverändert.
 - Tests: `RegistrierungIntegrationTest`, `AnmeldungAbmeldungIntegrationTest`, `RegistrierungFehlerIntegrationTest`, `RegistrierungRollbackIntegrationTest`, `BenutzerEmailUniqueIntegrationTest`, `RegistrierungHttpFehlerIntegrationTest`, `TestDatenbankIntegrationTest` sowie `EdamehApplicationTests` (Context-Start). Dazu gehören Session-/CSRF-Lebenszyklus, Login/Logout, fehlerhafte Eingaben, simuliertes Profil-Speicherproblem mit Transaktions-Rollback, echte PostgreSQL-Unique-Verletzung und HTTP-Fehlerzuordnung.
-- Testinfrastruktur: `de.edameh.auth.AbstractPostgresIntegrationTest` startet ein PostgreSQL-17-Testcontainer und gibt JDBC-Verbindungsdaten über `@DynamicPropertySource` weiter; `backend/src/test/resources/application-test.properties` aktiviert Flyway und Schema-Validierung. Alle Integrationstests und der Context-Test sollen ausschließlich das Testprofil verwenden. Historischer Stand (November): 16/16 erfolgreiche Tests nach Anpassung des Context-Tests; der aktuelle bestätigte Stand ist oben dokumentiert.
+- Testinfrastruktur: `de.edameh.auth.AbstractPostgresIntegrationTest` startet ein PostgreSQL-17-Testcontainer und gibt JDBC-Verbindungsdaten über `@DynamicPropertySource` weiter; `backend/src/test/resources/application-test.properties` aktiviert Flyway und Schema-Validierung. Integrationstests und Context-Test verwenden normalerweise das Testprofil. Ausnahme in Review 12.3: `ProdProfilIntegrationTest` aktiviert absichtlich `prod`, verwendet aber weiterhin ausschließlich die dynamischen Testcontainer-Datenbankzugänge; niemals die Produktionsdatenbank. Historischer Stand (November): 16/16 erfolgreiche Tests nach Anpassung des Context-Tests; der aktuelle bestätigte Stand ist oben dokumentiert.
 
 ---
 
@@ -99,6 +109,7 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Soft-gelöschte Anzeigen liefern bei `GET /api/anzeigen/{id}` für alle Benutzer `404 Not Found`.
 - Anzeigen werden im MVP per Soft Delete gelöscht.
 - Gelöschte Anzeigen verwenden `geloescht_am`.
+- Review 12.2 (laut Entwickler getestet): öffentliche und eigene Anzeigenlisten verwenden `page >= 0`, `1 <= size <= 50`, maximalen Offset 2147483647 und stabile Sortierung nach `erstelltAm` und `id` in derselben Richtung. Ungültige Offset-Werte liefern `400 VALIDATION_ERROR` mit `fieldErrors.page`.
 
 ### Anzeigentyp
 
@@ -198,26 +209,23 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ## Aktueller Arbeitsschritt
 
-Backend Review & Security Review, Teil 12.1: Authentifizierung und Passwortsicherheit.
+Backend Review & Security Review, Teil 12.3: Production-Konfiguration und Rate Limiting.
 
-- Befund im ZIP (7): `RegistrierungRequest` und `AnmeldungRequest` erlauben 8–100 Zeichen, `PasswordConfig` nutzt BCrypt. Eine zulässige Zeichenanzahl kann mehr als 72 UTF-8-Bytes ergeben.
-- Befund im ZIP (7): `AnmeldungService` bricht bei unbekannter E-Mail vor der aufwendigen Passwortprüfung ab. Die HTTP-Fehler sind zwar gleich, aber ein Laufzeitunterschied ist möglich.
-- Ziel: `common.validation.Utf8MaxBytes` und `Utf8MaxBytesValidator` erstellen; beide Auth-DTOs auf Mindestlänge 8 und Höchstgrenze 72 UTF-8-Bytes umstellen. Die Passwortbestätigung behält dieselben Grenzen. Kein Trimmen oder Kürzen.
-- Ziel: Dummy-Hash im Konstruktor des `AnmeldungService` einmalig mit dem vorhandenen `PasswordEncoder` erzeugen und für unbekannte Benutzer `matches` aufrufen. Erfolgreiche Anmeldung setzt immer einen real vorhandenen Benutzer voraus.
-- Frontend: `validation.ts` und Hinweis in `AuthPage.tsx` mit der Bytegrenze synchronisieren; Mock API verwendet die gleichen Zod-Schemas. Passwortvalidierung, HTTP-Grenzen, einheitliche Login-Fehler und die Dummy-Prüfung testen.
-- Keine Änderung von Session-/CSRF-Mechanismus, BCrypt-Algorithmus, gespeicherten Hashes oder Schema. Die neue Regel ist an der validierten HTTP-Grenze wirksam; direkte Service-Aufrufe müssen gültige DTOs liefern.
-- Teststatus: ausstehend; nach Erfolg tatsächliche Zahlen aus Maven/Vitest übernehmen.
+- Gemeinsame `application.properties` aktualisieren; `spring.web.error.*` (nicht die alten `server.error.*`-Namen). `application-local.properties` extern ablegen und `application-prod.properties` ohne Secrets erstellen. Profil `test` unverändert lassen.
+- `SecurityConfig`: CORS-Origins aus Konfiguration, Credentials nur mit expliziter Allowlist, `Retry-After` exponieren; CSRF-Cookie mittels Cookie-Customizer auf Secure (prod) und SameSite=Lax setzen; AuthRateLimiter-Bean konfigurieren. Filter Chain und Session-An-/Abmeldung unverändert.
+- `AuthRateLimiter` und `ZuVieleAuthAnfragenException` erstellen; in beide Auth-Controller injizieren; vor Service-Aufruf IP und validierte E-Mail prüfen. `GlobalExceptionHandler` um 429 erweitern.
+- `AuthRateLimiterTest`: sechs Unit-Tests (IP, E-Mail unabhängig von IP/Case, global, Sliding Window, Parallelität, deaktiviert). `AuthRateLimitIntegrationTest`: fünf HTTP-Tests (gemeinsames Budget/Registrierung, E-Mail-Budget, CSRF, erlaubter und abgelehnter Preflight). `ProdProfilIntegrationTest`: ein echter eingebetteter HTTP-Server-Test mit `prod`, Testcontainer-DB, Secure-/HttpOnly-/SameSite-Cookies, Session-Zugriff und Forwarded-HTTPS-Same-Origin. Keine echte TLS-/Proxy-Infrastruktur im Test.
+- Frontend: vorhandene `ApiError`/`applyFormError` behandeln 429; ein neuer UI-Test mit MSW-Override. Mock-Demo implementiert keinen aktiven serverseitigen Limiter. Keine automatische Wiederholung. Erwartete neue Tests: 12 Backend, 1 Frontend; erwartete Gesamtzahlen 249 bzw. 58, sofern vorige Sollzahlen unverändert sind.
+- Alle Tests, Lint, Build und JAR-Inhalt prüfen. Teststatus von Review 12.3: ausstehend; erst nach Abnahme committen.
 
 ---
 
 ## Nächster Schritt
 
-1. Review 12.1: Passwortgrenzen und Login-Härtung implementieren, Backend- und Frontend-Tests, Lint und Build ausführen; dann committen.
-2. Review 12.2: Datenbank, Query-Performance, Indexe, Pagination, Transaktionen, Datenintegrität, Testfixtures und Open Session in View prüfen.
-3. Review 12.3: Production-Konfiguration, Session-/Cookie-/CORS-Sicherheit, Secrets, Rate Limiting und Passwortpolitik für Release.
-4. Review 12.4: abschließender Backend- und Security-Review, Abhängigkeiten und Testabdeckung.
-5. Echte Frontend-Backend-Integration, Ende-zu-Ende-Flows, ältere Nachrichtenseiten und Lesestatus-Synchronisation.
-6. MVP vorbereiten.
+1. Review 12.3 implementieren; Backend-/Frontend-Tests, Lint, Build und JAR-Prüfung ausführen; dann committen.
+2. Review 12.4: abschließender Backend- und Security-Review, Datenintegrität, Testfixtures, Abhängigkeiten, Testabdeckung, Passwortpolitik vor öffentlichem Release.
+3. Echte Frontend-Backend-Integration, Ende-zu-Ende-Flows, ältere Nachrichtenseiten und Lesestatus-Synchronisation.
+4. Deployment/MVP vorbereiten: HTTPS, Proxy-Vertrauensgrenze, Request-Body-Limit und zusätzliche Edge-Rate-Limits, DB-Sicherheit/Backups, Monitoring, reale Last- und Sicherheitsabnahme.
 
 ---
 
@@ -227,13 +235,32 @@ Backend Review & Security Review, Teil 12.1: Authentifizierung und Passwortsiche
 - Reihenfolge der Nachrichtenseiten ist festgelegt. Die UI für ältere Seiten fehlt noch; Cursor-Pagination bleibt eine spätere Option (Offset-Pagination kann bei neuen Nachrichten Seiten verschieben).
 - Die reguläre Send-Anfrage ist nicht idempotent; keine automatische Wiederholung ohne gesondertes Konzept zur Deduplizierung.
 - Echte Frontend-Backend-Integration und Lesestatus-Synchronisation sind offen. Der PATCH markiert im MVP die ganze Unterhaltung, einschließlich nicht geladener Seiten und eventuell zwischen GET und PATCH eingegangener Nachrichten. Ein Lesewasserzeichen für tatsächlich gesehene Nachrichten bleibt eine spätere Erweiterung. Die UI soll beim Integrationsreview auch neu eingehende ungelesene Nachrichten und die Invalidierung des Nachrichtencaches zuverlässig behandeln.
-- Review 12.1: Bytegrenze für BCrypt und Laufzeit-Härtung sind geplant. Die Mindestlänge 8 bleibt vorerst bestehen; stärkere Passwortpolitik (insbesondere ohne MFA), kompromittierte Passwörter und eine spätere Migration auf Argon2id vor Veröffentlichung bewerten. Legacy-Konten mit früher akzeptierten Passwörtern über 72 Bytes wären vor einer Umstellung gesondert zu behandeln.
-- Die Registrierung liefert weiterhin 409 für bekannte E-Mails; vollständiger Schutz vor Kontoenumeration ist damit nicht erreicht. Rate Limiting, Produktions-/Cookie-/CORS-Konfiguration und Geheimnisverwaltung bleiben offen.
+- Review 12.1: Bytegrenze für BCrypt und Laufzeit-Härtung sind implementiert und getestet. Die Mindestlänge 8 bleibt vorerst bestehen; stärkere Passwortpolitik (insbesondere ohne MFA), kompromittierte Passwörter und eine spätere Migration auf Argon2id vor Veröffentlichung bewerten. Legacy-Konten mit früher akzeptierten Passwörtern über 72 Bytes wären vor einer Umstellung gesondert zu behandeln.
+- Die Registrierung liefert weiterhin 409 für bekannte E-Mails; vollständiger Schutz vor Kontoenumeration ist damit nicht erreicht. Review 12.3 ergänzt einen Limiter und Produktionskonfiguration; tatsächliche Implementierung, Testabnahme und Deployment bleiben offen.
 - Andere fachliche Dokumente (`domaenenmodell.md`, `datenbankentwurf.md`, `frontend-vorgaben.md`, `user-flows.md`) auf Übereinstimmung mit der Regel „Unterhaltung mit erster Nachricht“ prüfen; in diesem Aktualisierungsschritt wurden nur API Contract und Project Context bearbeitet.
+
+- Review 12.3: Rate-Limit-Budgets sind initiale, nicht lastgetestete Werte. Ein globales Budget kann legitime Auth-Anfragen blockieren; ein E-Mail-Budget kann gezielt ausgeschöpft werden, und NAT-Nutzer teilen IP-Budgets. Nur eine Instanz, Zustand im RAM, keine permanente Sperre, kein Schutz vor sämtlichen Bot-/DDoS-Angriffen. Proxy-Rate-Limits auch für ungültige Requests/CSRF/JSON-Größe, gemeinsamer Zustand bei Skalierung und Monitoring vor öffentlicher Freigabe bewerten. Die E-Mail-Normalisierung deckt nicht sämtliche Provider-Aliase/Unicode-Sonderfälle ab.
+- Review 12.3: `SameSite=Lax` passt zum vorgeschlagenen Same-Origin-Deployment. Keine vollständige TLS-/Reverse-Proxy-Installation erfolgt. HTTPS-Weiterleitung, feste zulässige Hosts, Überschreiben der Forwarded-Header, private Backend-Erreichbarkeit, sichere Datenbank-Zugänge, JAR-Prüfung und echte Browser-Cookie-Tests sind Release-Voraussetzungen.
+- Review 12.2: Offset-Prüfung verhindert einen nicht darstellbaren JPA-Offset, aber keine teuren tiefen Seiten; bei realer Last Cursor-Pagination und sinnvolle Request-Grenzen evaluieren.
+- Die unpaginierte Inbox und die Textsuche mit `lower(...) LIKE '%...%'` sowie lange Technologiefilter können bei wachsender Datenmenge teuer werden. Query-Pläne mit repräsentativen Daten messen; Trigram-Indizes, Filtergrenzen und Inbox-Pagination nicht ohne bewusste Vertragsentscheidung ergänzen.
+- V8-Indexwahl und Query-Latenz sind noch nicht nachgewiesen. Hibernate-Statement-Zahl allein ist kein Lasttest und umfasst keine direkten JdbcTemplate-Abfragen. `datenbankentwurf.md` bei der finalen Dokumentationsprüfung an V8 anpassen.
+- Datenintegrität: Teilnehmer- und Erstnachrichtenregel werden über Domain/Service abgesichert, nicht vollständig durch Datenbank-Constraints; ältere direkte Testfixtures, nicht-nullbarer Projektstand und übrige Schema-Regeln in Review 12.4 prüfen.
 
 ---
 
 ## Änderungsprotokoll
+
+### 2026-12-12 – Performance-Review 12.2 abgenommen; Beginn Production-Review 12.3
+
+- Entwickler bestätigt sämtliche Tests von Review 12.2 als erfolgreich. Erwartete Gesamtzahlen 237 Backend / 57 Frontend; keine neue ZIP/Reports zur unabhängigen Kontrolle.
+- Ziele für sichere Profile, externe lokale Konfiguration, CORS/Cookies und Rate Limiting (429) dokumentiert. Standalone-Java-Smoke-Test des Limiters erfolgreich; vollständige neue Testabnahme und Deployment offen.
+- Nächster Schritt nach erfolgreicher Abnahme: abschließender Backend- und Security-Review (12.4).
+
+### 2026-12-11 – Security-Review 12.1 abgenommen; Beginn Performance-Review 12.2
+
+- ZIP (8) geprüft: 232 erfolgreiche Backend-Tests in 30 Surefire-Berichten, Lesestatus und Passwort-Härtung im Quellcode vorhanden. `markiereAlsGelesen()` hat den Rückgabetyp `void`.
+- Vorhandenen Fetch-Plan der Anzeigen- und Nachrichtenlisten bestätigt. Fehlende Anzeigenindizes, OSIV-Konfiguration, Query-Regressionstest und fehlende Offset-Grenze der Anzeigenlisten identifiziert.
+- Zieländerungen für V8, Hibernate-Konfiguration, gemeinsame Offset-Prüfung und Performance-Integrationstest dokumentiert. Umsetzung, Testabnahme und Messung der tatsächlichen Query-Pläne ausstehend.
 
 ### 2026-12-10 – Lesestatus abgenommen; Beginn Security-Review 12.1
 

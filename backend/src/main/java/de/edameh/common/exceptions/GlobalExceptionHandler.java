@@ -4,6 +4,7 @@ import de.edameh.anzeige.exception.AnzeigeEingabeException;
 import de.edameh.auth.exception.EmailBereitsRegistriertException;
 import de.edameh.auth.exception.PasswortBestaetigungException;
 import de.edameh.auth.exception.UngueltigeAnmeldedatenException;
+import de.edameh.auth.exception.ZuVieleAuthAnfragenException;
 import de.edameh.common.dto.ApiFehlerResponse;
 import de.edameh.nachricht.exception.NachrichtenSeiteException;
 import de.edameh.profile.exception.ProfilEingabeException;
@@ -12,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -214,6 +216,31 @@ public class GlobalExceptionHandler {
 
     }
 
+    @ExceptionHandler(ZuVieleAuthAnfragenException.class)
+    public ResponseEntity<ApiFehlerResponse> zuVieleAuthAnfragen(
+            ZuVieleAuthAnfragenException exception,
+            HttpServletRequest request
+    ) {
+        var antwort = fehler(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "RATE_LIMIT_EXCEEDED",
+                exception.getMessage(),
+                request,
+                Map.of()
+        );
+
+        return ResponseEntity
+                .status(antwort.getStatusCode())
+                .header(
+                        HttpHeaders.RETRY_AFTER,
+                        Long.toString(
+                                exception.getErneuertNachSekunden()
+                        )
+                )
+                .body(antwort.getBody());
+
+    }
+
     @ExceptionHandler(AnzeigeNichtVerfuegbarException.class)
     public ResponseEntity<ApiFehlerResponse> anzeigeNichtVerfugbar(
             AnzeigeNichtVerfuegbarException exception,
@@ -247,9 +274,6 @@ public class GlobalExceptionHandler {
                 )
         );
     }
-
-
-
 
 
     private ResponseEntity<ApiFehlerResponse> fehler(

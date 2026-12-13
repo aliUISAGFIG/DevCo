@@ -6,7 +6,7 @@ Dieses Dokument ist die **verbindliche Source of Truth** für die REST-API des M
 
 **Basis-Pfad:** `/api`
 
-Stand 2026-12-10: Lesestatus laut Entwickler erfolgreich implementiert und getestet. Die neuen Passwortgrenzen und die Laufzeit-Härtung beschreiben den Zielvertrag des Reviews 12.1; ihre Umsetzung und Abnahme stehen noch aus.
+Stand 2026-12-12: Review 12.2 (Datenbank und Performance) ist laut Entwickler erfolgreich getestet. Letzte direkt geprüfte Quellcodebasis: ZIP (8) mit 232 erfolgreichen Backend-Tests vor Review 12.2. Review 12.3 ergänzt den Zielvertrag für Produktionskonfiguration und Auth-Rate-Limiting. Umsetzung und vollständige Testabnahme dieser neuen Änderungen stehen noch aus.
 
 ---
 
@@ -20,6 +20,8 @@ Das MVP verwendet serverseitige Sessions.
 * `HttpOnly`: Ja
 * `Secure`: Ja in Produktion
 * `SameSite`: `Lax`
+* Session-Timeout: 30 Minuten Inaktivität; keine absolute Sitzungsdauer.
+* Session-Tracking ausschließlich per Cookie, nicht per URL.
 * Frontend-Requests verwenden `credentials: "include"`.
 
 JWT ist im MVP nicht vorgesehen.
@@ -42,11 +44,11 @@ Beispielantwort:
 }
 ```
 
-Der Server verwendet zusätzlich das Cookie `XSRF-TOKEN`. Das Frontend sendet den Token bei `POST`, `PUT`, `PATCH` und `DELETE` im Header:
+Der Server verwendet zusätzlich das Cookie `XSRF-TOKEN` (`HttpOnly=false`, `SameSite=Lax`, `Secure=true` im Profil `prod`, Pfad `/`). Der CSRF-Token ist kein Authentifizierungsnachweis. Das Frontend sendet den Token bei `POST`, `PUT`, `PATCH` und `DELETE` im Header:
 
 `X-XSRF-TOKEN`
 
-### 1.3 CORS in der Entwicklung
+### 1.3 CORS und Produktionsbetrieb
 
 Für die lokale Entwicklung darf das React-Frontend unter:
 
@@ -54,7 +56,9 @@ Für die lokale Entwicklung darf das React-Frontend unter:
 
 auf das Spring-Backend zugreifen.
 
-CORS erlaubt nur den konfigurierten Frontend-Origin und verwendet `allowCredentials = true`.
+CORS erlaubt nur ausdrücklich konfigurierte Origins (`edameh.security.cors.allowed-origins`, kommasepariert) und verwendet `allowCredentials = true`. Keine Wildcard mit Credentials. Ohne konfigurierte Origins sind Cross-Origin-Zugriffe nicht erlaubt. `Retry-After` wird bei erlaubten Cross-Origin-Antworten als lesbarer Header freigegeben.
+
+**Produktionsziel:** HTTPS, Frontend und `/api` unter einem gemeinsamen Origin. Das Profil `prod` setzt Secure-Cookies, liest Datenbankzugangsdaten aus `EDAMEH_DB_URL`, `EDAMEH_DB_USERNAME` und `EDAMEH_DB_PASSWORD` und bindet das Backend an `127.0.0.1:8080`. Reverse Proxy auf derselben Maschine; bei anderer Topologie Bind-Adresse und ausschließlich vertrauenswürdige Proxy-Adressen ausdrücklich neu konfigurieren. Der Proxy muss Forwarded-Header überschreiben; keine direkte öffentliche Erreichbarkeit des Backends. `SameSite=Lax` bleibt bestehen, daher wird echtes Cross-Site-Deployment nicht vorausgesetzt. TLS und Proxy-Konfiguration sind vor Freigabe real zu testen.
 
 ### 1.4 Einheitliches Fehlerformat
 
@@ -85,6 +89,15 @@ Typische Codes:
 * `EMAIL_ALREADY_EXISTS`
 * `INVALID_CREDENTIALS`
 * `ADVERTISEMENT_CLOSED`
+* `RATE_LIMIT_EXCEEDED` (HTTP 429 für Auth-Anfragen bei aktivierter Begrenzung)
+
+### 1.5 Authentifizierungs-Rate-Limiting (Review 12.3 – Ziel)
+
+Bei aktiviertem Rate Limiting gelten für `POST /api/anmeldung` und `POST /api/registrierung` gemeinsame Budgets innerhalb eines gleitenden Zeitfensters von 60 Sekunden. Standardwerte: 10 zugelassene Versuche pro Client-IP, 5 pro kleingeschriebener E-Mail (Locale.ROOT) und 120 global pro Backend-Instanz; Grenzwerte sind konfigurierbar. Alle drei Budgets müssen einen weiteren Versuch zulassen. Auch erfolgreiche Versuche zählen. CSRF und DTO-Validierung müssen zuvor erfolgreich sein; abgelehnte Rate-Limit-Anfragen zählen nicht erneut. Die Client-IP stammt aus `HttpServletRequest.getRemoteAddr()` nach der vertrauenswürdigen Proxy-Verarbeitung, niemals direkt aus einem ungeprüften Request-Header.
+
+Bei Überschreitung: `429 Too Many Requests`, `Retry-After: 60` (Sekunden; konservativer Hinweis), `code: RATE_LIMIT_EXCEEDED`, generische Fehlermeldung und leeres `fieldErrors`. Keine Kontoanlage, keine Passwortprüfung und kein neuer Session-Aufbau durch den abgelehnten Aufruf. Keine Angabe darüber, welches Budget ausgeschöpft ist.
+
+Rate Limiting ist im Profil `prod` aktiviert; in der Basiskonfiguration (lokal und Test) deaktiviert und für gezielte Tests zuschaltbar. In-Memory-Single-Instance-Lösung; Neustart leert den Zustand. Kein vollständiger DDoS-/Credential-Stuffing-Schutz. Reverse-Proxy-Grenzen, Monitoring, Lasttests und bei mehreren Instanzen eine gemeinsame Begrenzung sind vor öffentlichem Betrieb zu prüfen.
 
 ---
 
@@ -164,9 +177,9 @@ Typische Codes:
 
 Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ein leeres Profil erstellt.
 
-**Passwortregeln (Security-Review 12.1, Zielvertrag):** Beide Passwortfelder müssen die Validierungsgrenzen einhalten und exakt übereinstimmen. Passwörter werden weder getrimmt noch gekürzt oder normalisiert. Die 72-Byte-Grenze bezieht sich auf UTF-8, nicht auf die Anzahl sichtbarer Zeichen. Ungültige Eingaben liefern `400 VALIDATION_ERROR` mit dem jeweiligen Feldfehler. Eine bereits registrierte E-Mail liefert weiterhin `409 EMAIL_ALREADY_EXISTS`.
+**Passwortregeln (Security-Review 12.1):** Beide Passwortfelder müssen die Validierungsgrenzen einhalten und exakt übereinstimmen. Passwörter werden weder getrimmt noch gekürzt oder normalisiert. Die 72-Byte-Grenze bezieht sich auf UTF-8, nicht auf die Anzahl sichtbarer Zeichen. Ungültige Eingaben liefern `400 VALIDATION_ERROR` mit dem jeweiligen Feldfehler. Eine bereits registrierte E-Mail liefert weiterhin `409 EMAIL_ALREADY_EXISTS`.
 
-**Fehler:** `400 VALIDATION_ERROR`, `403 FORBIDDEN` bei fehlendem/ungültigem CSRF-Token, `409 EMAIL_ALREADY_EXISTS`.
+**Fehler:** `400 VALIDATION_ERROR`, `403 FORBIDDEN` bei fehlendem/ungültigem CSRF-Token, `409 EMAIL_ALREADY_EXISTS`, `429 RATE_LIMIT_EXCEEDED` bei aktivierter Begrenzung.
 
 ---
 
@@ -193,14 +206,14 @@ Nach erfolgreicher Registrierung wird der Benutzer automatisch angemeldet und ei
 }
 ```
 
-**Geschäftsregeln (Security-Review 12.1, Zielvertrag):**
+**Geschäftsregeln (Security-Review 12.1):**
 
 - Für das Passwort gelten dieselben Eingabegrenzen wie bei der Registrierung. Es wird unverändert geprüft.
 - Ein unbekanntes Konto und ein falsches Passwort liefern für gültige Eingaben denselben Fehler `401 INVALID_CREDENTIALS`; es wird keine neue authentifizierte Session aufgebaut.
 - Zur Verringerung des Laufzeitunterschieds erfolgt auch für ein unbekanntes Konto eine BCrypt-Prüfung gegen einen beim Service-Start erzeugten Dummy-Hash. Dies ist keine Garantie für exakt gleiche Antwortzeiten.
-- Die E-Mail-Eindeutigkeit bei der Registrierung bleibt bewusst sichtbar; eine vollständige Verhinderung der Kontoenumeration ist daher nicht gewährleistet. Rate Limiting bleibt vor der Veröffentlichung umzusetzen.
+- Die E-Mail-Eindeutigkeit bei der Registrierung bleibt bewusst sichtbar; eine vollständige Verhinderung der Kontoenumeration ist daher nicht gewährleistet. Review 12.3 ergänzt eine gemeinsame Auth-Begrenzung; sie reduziert Missbrauch, beseitigt die Kontoenumeration aber nicht.
 
-**Fehler:** `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS`, `403 FORBIDDEN` bei fehlendem/ungültigem CSRF-Token.
+**Fehler:** `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS`, `403 FORBIDDEN` bei fehlendem/ungültigem CSRF-Token, `429 RATE_LIMIT_EXCEEDED` bei aktivierter Begrenzung.
 
 ---
 
@@ -391,7 +404,7 @@ Frontend-Formulare verwenden diese Endpoints statt hardcodierter Kategorien oder
 |size|Seitengröße|`20`|
 |sort|erlaubte Sortierung|`erstelltAm,desc`|
 
-**Maximale Seitengröße:** `50`
+**Seitengröße:** `1` bis `50`. `page` ist eine nicht negative Ganzzahl. Der Offset (`page * size`) darf `2147483647` nicht überschreiten (Review 12.2 laut Entwickler erfolgreich getestet). Bei ungültiger Pagination: `400 VALIDATION_ERROR` mit dem Feldfehler `page` bzw. `size`. Eine gültige Seite außerhalb des vorhandenen Bereichs liefert `200 OK` mit leerer `content`-Liste. Die ID dient als zweites Sortierkriterium in derselben Richtung.
 
 Erlaubte Sortierungen:
 
@@ -573,7 +586,7 @@ Optionale Parameter:
 - ACTIVE und CLOSED werden berücksichtigt.
 - Soft-gelöschte Anzeigen werden ausgeschlossen.
 - Der Statusfilter ist optional.
-- Die maximale Seitengröße beträgt 50.
+- Die Seitengröße liegt zwischen 1 und 50, `page` beginnt bei 0. Der Offset (`page * size`) darf `2147483647` nicht überschreiten (Review 12.2 laut Entwickler erfolgreich getestet). Ungültige Pagination liefert `400 VALIDATION_ERROR` mit passendem Feldfehler. Eine gültige Seite außerhalb des vorhandenen Bereichs liefert eine leere `content`-Liste.
 - Erlaubte Sortierungen:
   - erstelltAm,asc
   - erstelltAm,desc
