@@ -6,7 +6,7 @@ Dieses Dokument ist die **verbindliche Source of Truth** für die REST-API des M
 
 **Basis-Pfad:** `/api`
 
-Stand 2026-12-13: Quellcodebasis `Edameh Projekt(10).zip`, 248 erfolgreiche Backend-Tests in 34 Surefire-Berichten. Review 12.3 (Production-Konfiguration und Auth-Rate-Limiting) ist implementiert und vom Entwickler erfolgreich getestet. Review 12.4 ergänzt die Zielkonfiguration für CORS, gezielte Dependency-Patches und Datenintegrität (V9); diese Änderungen sind noch nicht abgenommen. Die fachlichen REST-Endpunkte, Request- und Response-Formate bleiben unverändert. Echte Frontend-Backend-Integration und Deployment stehen noch aus.
+Stand 2026-12-14: Quellcodebasis `Edameh Projekt(20261214-140558).zip`, 253 erfolgreiche Backend-Tests in 35 Surefire-Berichten (0 Failures, Errors, Skipped). Backend-Review 12.4 ist implementiert. Die Entwicklerbestätigung für die reale Authentifizierungsintegration 13.1 einschließlich der nachträglichen CSRF-Cookie-Korrektur und der lokalen Tests liegt vor. Schritt 13.2 ergänzt die Frontend-Nutzung der bestehenden Nachrichten-Endpunkte; lokale Test- und Browserabnahme stehen noch aus. HTTP-Endpunkte, Request-/Response-Formate und DB-Schema bleiben unverändert. Kein Produktionsfreigabestatus.
 
 ---
 
@@ -44,9 +44,11 @@ Beispielantwort:
 }
 ```
 
-Der Server verwendet zusätzlich das Cookie `XSRF-TOKEN` (`HttpOnly=false`, `SameSite=Lax`, `Secure=true` im Profil `prod`, Pfad `/`). Der CSRF-Token ist kein Authentifizierungsnachweis. Das Frontend sendet den Token bei `POST`, `PUT`, `PATCH` und `DELETE` im Header:
+Der Server verwendet das Cookie `XSRF-TOKEN` (`HttpOnly=false`, `SameSite=Lax`, `Secure=true` im Profil `prod`, Pfad `/`). Der CSRF-Token ist kein Authentifizierungsnachweis. Spring Security verwendet `csrf.spa()`: Die JSON-Antwort kann den XOR-maskierten Token enthalten, während der Request-Header den unveränderten Cookie-Token erwartet. Vor jeder zustandsändernden Anfrage ruft der Same-Origin-Client `GET /api/csrf` auf (gleichzeitig laufende Abrufe dürfen geteilt werden) und liest danach den aktuellen Rohwert des Cookies `XSRF-TOKEN` aus `document.cookie`. Dieser Wert, nicht der JSON-Token, wird bei `POST`, `PUT`, `PATCH` und `DELETE` im Header gesendet:
 
 `X-XSRF-TOKEN`
+
+Fehlt der lesbare Cookie-Token, sendet der Client keine Schreibanfrage. Keine dauerhafte Token-Zwischenspeicherung und keine automatische Wiederholung schreibender Requests. Die Session bleibt ein HttpOnly-Cookie. Diese Clientstrategie setzt den gemeinsamen Origin voraus; ein getrenntes Cross-Origin-Deployment erfordert eine gesonderte Prüfung des Cookie-/CSRF-Konzepts.
 
 ### 1.3 CORS und Produktionsbetrieb
 
@@ -56,7 +58,7 @@ Für die lokale Entwicklung darf das React-Frontend unter:
 
 auf das Spring-Backend zugreifen.
 
-CORS erlaubt nur ausdrücklich konfigurierte Origins (`edameh.security.cors.allowed-origins`, kommasepariert) und verwendet `allowCredentials = true`. Keine Wildcard mit Credentials. Ohne konfigurierte Origins sind Cross-Origin-Zugriffe nicht erlaubt. Ziel in Review 12.4: leere Basis-Allowlist (Localhost nur im Profil `local`), explizit eingebundener CORS-Bean. `Retry-After` wird bei erlaubten Cross-Origin-Antworten als lesbarer Header freigegeben. Die ergänzenden positiven Preflight- und Header-Assertions müssen noch erfolgreich ausgeführt werden.
+CORS erlaubt nur ausdrücklich konfigurierte Origins (`edameh.security.cors.allowed-origins`, kommasepariert) und verwendet `allowCredentials = true`. Keine Wildcard mit Credentials. Ohne konfigurierte Origins sind Cross-Origin-Zugriffe nicht erlaubt. Review 12.4: leere Basis-Allowlist (Localhost nur im Profil `local`), explizit eingebundener CORS-Bean. `Retry-After` wird bei erlaubten Cross-Origin-Antworten als lesbarer Header freigegeben. Positive und negative Preflight-Tests sowie Header-Assertions sind Teil der erfolgreichen Backend-Tests. Der reale lokale Frontend-Zugriff erfolgt unter `http://127.0.0.1:5173` über den Vite-Proxy an `http://127.0.0.1:8080`; ein direkter Cross-Origin-Zugriff ist dafür nicht erforderlich.
 
 **Produktionsziel:** HTTPS, Frontend und `/api` unter einem gemeinsamen Origin. Das Profil `prod` setzt Secure-Cookies, liest Datenbankzugangsdaten aus `EDAMEH_DB_URL`, `EDAMEH_DB_USERNAME` und `EDAMEH_DB_PASSWORD` und bindet das Backend an `127.0.0.1:8080`. Reverse Proxy auf derselben Maschine; bei anderer Topologie Bind-Adresse und ausschließlich vertrauenswürdige Proxy-Adressen ausdrücklich neu konfigurieren. Der Proxy muss Forwarded-Header überschreiben; keine direkte öffentliche Erreichbarkeit des Backends. `SameSite=Lax` bleibt bestehen, daher wird echtes Cross-Site-Deployment nicht vorausgesetzt. TLS und Proxy-Konfiguration sind vor Freigabe real zu testen.
 
@@ -121,7 +123,7 @@ Rate Limiting ist im Profil `prod` aktiviert; in der Basiskonfiguration (lokal u
 |suchbegriff|max. 100 Zeichen|
 |projektstand|verpflichtender Enum-Wert gemäß Abschnitt 3|
 
-Review 12.4 (Ziel): V9 setzt den bereits fachlich vorgeschriebenen `projektstand` auch im Datenbankschema auf NOT NULL. Die Eigentümer-ID einer Unterhaltung muss mit dem Eigentümer der zugehörigen Anzeige übereinstimmen; V9 ergänzt hierfür einen zusammengesetzten Fremdschlüssel. Die Mindestanzahl von Nachrichten und die Absender-Teilnehmer-Regel werden weiterhin durch Domain und Service durchgesetzt. Keine Änderung der HTTP-Nutzdaten oder Fehlercodes.
+Review 12.4 (implementiert): V9 setzt den bereits fachlich vorgeschriebenen `projektstand` auch im Datenbankschema auf NOT NULL. Die Eigentümer-ID einer Unterhaltung muss mit dem Eigentümer der zugehörigen Anzeige übereinstimmen; V9 ergänzt hierfür einen zusammengesetzten Fremdschlüssel. Die Mindestanzahl von Nachrichten und die Absender-Teilnehmer-Regel werden weiterhin durch Domain und Service durchgesetzt. Keine Änderung der HTTP-Nutzdaten oder Fehlercodes.
 
 ---
 
@@ -828,6 +830,8 @@ Standard:
 - Nachrichten geschlossener und gelöschter Anzeigen bleiben für Teilnehmer verfügbar.
 - Der Abruf verändert weder den Lesestatus noch den Aktivitätszeitpunkt.
 
+**Frontend-Nutzung (Schritt 13.2, Ziel bis zur lokalen Abnahme):** Der Client lädt zunächst Seite 0 mit `size=50` und auf ausdrücklichen Klick weitere ältere Seiten. TanStack Query `useInfiniteQuery` speichert Seiten je Unterhaltung; die Anzeige kehrt die Seitenreihenfolge um, behält die chronologische Reihenfolge innerhalb der Seiten bei und dedupliziert über Nachrichten-ID. Bereits geladene Seiten werden bei expliziter Aktualisierung oder nach erfolgreichem Versand/Lesestatus-UPDATE erneut vom Server gelesen. Offset-Pagination kann bei parallelen Einfügungen Seiten verschieben; ID-Deduplizierung verhindert doppelte Darstellung, garantiert aber keine lückenlose Momentaufnahme. Kein Polling, kein WebSocket, keine neue API.
+
 **Fehler:** `400`, `401`, `403`, `404`
 
 ---
@@ -886,6 +890,8 @@ Standard:
 - Bestehende Unterhaltungen geschlossener und gelöschter Anzeigen bleiben für Teilnehmer zugänglich.
 - Der Versandzeitpunkt, Nachrichteninhalt und `unterhaltungen.aktualisiert_am` bleiben unverändert. GET-Anfragen ändern weiterhin keinen Lesestatus.
 - Für den PATCH ist ein gültiger CSRF-Token erforderlich.
+
+**Frontend-Nutzung (Schritt 13.2, Ziel bis zur lokalen Abnahme):** Nach erfolgreichem Laden und bei vorhandenen fremden ungelesenen Nachrichten oder einem positiven Ungelesen-Zähler der ausgewählten Unterhaltung kann die UI den PATCH auslösen, auch wenn ungelesene Nachrichten auf älteren Seiten liegen. Der Client verhindert parallele automatische Versuche innerhalb der Komponente und wiederholt einen fehlgeschlagenen unveränderten Versuch erst nach ausdrücklichem Klick; ein neuer erkannter Nachrichtenstand kann einen neuen Versuch auslösen. Nach Erfolg werden Nachrichten- und Postfach-Cache invalidiert und die tatsächlichen Serverwerte erneut gelesen. Kein optimistisches Setzen des Lesestatus eigener Nachrichten. Das Verhalten der API bleibt unverändert: Es handelt sich nicht um eine Bestätigung, dass jede einzelne Nachricht tatsächlich gesehen wurde.
 
 **Fehler:** `401 UNAUTHORIZED`, `403 FORBIDDEN` (einschließlich fehlendem/ungültigem CSRF-Token), `404 NOT_FOUND`.
 

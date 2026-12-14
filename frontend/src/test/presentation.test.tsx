@@ -76,7 +76,15 @@ describe('Zugängliche Darstellung', () => {
       inhalt: 'Eine neu eingetroffene Antwort.',
       gelesen: true,
     });
-    await user.click(screen.getByRole('button', { name: 'Aktualisieren' }));
+    const refresh = await screen.findByRole('button', {
+      name: 'Aktualisieren',
+    });
+
+    await waitFor(() =>
+        expect(refresh).toBeEnabled(),
+    );
+
+    await user.click(refresh);
     expect(await within(history).findByText('Eine neu eingetroffene Antwort.')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Zurück zum Postfach' })).toHaveAttribute(
       'href',
