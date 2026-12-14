@@ -393,16 +393,16 @@ export const handlers = [
 
   // ---------------- Authentifizierung ----------------
 
-  handler('get', '/csrf', () =>
-      HttpResponse.json(
-          { token: csrf },
-          {
-            headers: {
-              'Set-Cookie': `XSRF-TOKEN=${csrf}; Path=/; SameSite=Lax`,
-            },
-          },
-      ),
-  ),
+  handler('get', '/csrf', () => {
+
+    // Simuliert das vom Backend gesetzte CSRF-Cookie auch in jsdom.
+    document.cookie =
+        `XSRF-TOKEN=${csrf}; Path=/; SameSite=Lax`;
+
+    return HttpResponse.json({
+      token: `masked-${csrf}`,
+    });
+  }),
 
   handler('get', '/benutzer/ich', () =>
       HttpResponse.json(current()),
@@ -865,7 +865,7 @@ export const handlers = [
       },
   ),
 
-  // Liefert ausschließlich eigene Unterhaltungen in stabiler Reihenfolge.
+
   handler('get', '/unterhaltungen', () => {
     const user = current();
 

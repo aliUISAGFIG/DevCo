@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router';
 import { Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/api/endpoints';
-import { resetCsrf } from '@/api/client';
 import { db, demoPassword, demoUsers, resetDb } from './data';
 import { Button } from '@/components/ui/button';
 export default function DevToolbar() {
@@ -86,7 +85,6 @@ export default function DevToolbar() {
             variant="outline"
             onClick={() => {
               resetDb();
-              resetCsrf();
               client.clear();
               void navigate('/');
             }}

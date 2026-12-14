@@ -3,7 +3,6 @@ import {
   empty,
   json,
   jsonWithStatus,
-  resetCsrf,
   ApiError,
 } from './client';
 
@@ -37,32 +36,20 @@ export const api = {
     }
   },
 
-  login: async (data: Anmeldung) => {
-    const user = await json<Benutzer>(
-        '/api/anmeldung',
-        body('POST', data),
-    );
+      login: (data: Anmeldung) =>
+          json<Benutzer>(
+              '/api/anmeldung',
+              body('POST', data),
+          ),
 
-    resetCsrf();
+      register: (data: Registrierung) =>
+          json<Benutzer>(
+              '/api/registrierung',
+              body('POST', data),
+          ),
 
-    return user;
-  },
-
-  register: async (data: Registrierung) => {
-    const user = await json<Benutzer>(
-        '/api/registrierung',
-        body('POST', data),
-    );
-
-    resetCsrf();
-
-    return user;
-  },
-
-  logout: async () => {
-    await empty('/api/abmeldung', body('POST'));
-    resetCsrf();
-  },
+      logout: () =>
+          empty('/api/abmeldung', body('POST')),
 
   profile: () =>
       json<EigenesProfil>('/api/profile/ich'),
