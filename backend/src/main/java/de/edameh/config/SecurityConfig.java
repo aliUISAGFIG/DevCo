@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
@@ -18,6 +17,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.beans.factory.annotation.Value;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -25,26 +25,32 @@ import java.util.List;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   SecurityContextRepository securityContextRepo,
-                                                   CookieCsrfTokenRepository csrfTokenRepository,
-                                                   @Qualifier("handlerExceptionResolver")
-                                                   HandlerExceptionResolver exceptionResolver) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+                     HttpSecurity http,
+                     SecurityContextRepository securityContextRepo,
+                     CookieCsrfTokenRepository csrfTokenRepository,
 
+                     @Qualifier("corsConfigurationSource")
+                     UrlBasedCorsConfigurationSource corsSource,
+
+                     @Qualifier("handlerExceptionResolver")
+                     HandlerExceptionResolver exceptionResolver
+             )
+            throws Exception {
         http.csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
 
-                .cors(Customizer.withDefaults())
+                .cors(cors -> cors.configurationSource(corsSource))
                 .securityContext(sec -> sec.securityContextRepository(securityContextRepo))
 
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET , "/api/kategorien").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/kategorien").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/csrf").permitAll()
-                        .requestMatchers(HttpMethod.GET , "/api/technologien").permitAll()
-                        .requestMatchers(HttpMethod.GET , "/api/anzeigen/{id:[0-9]+}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/technologien").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/anzeigen/{id:[0-9]+}").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/registrierung").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/anmeldung").permitAll()
-                        .requestMatchers(HttpMethod.GET , "/api/anzeigen").permitAll()
-                        .requestMatchers(HttpMethod.GET , "/api/profile/{benutzerId:[0-9]+}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/anzeigen").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/profile/{benutzerId:[0-9]+}").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -106,6 +112,7 @@ public class SecurityConfig {
         corsConfiguration.setAllowedHeaders(
                 List.of("Content-Type",
                         "X-XSRF-TOKEN"));
+        corsConfiguration.setExposedHeaders(List.of("Retry-After"));
 
         corsConfiguration.setAllowCredentials(true);
 

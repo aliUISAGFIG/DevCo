@@ -67,7 +67,10 @@ public class AuthRateLimitIntegrationTest
                 .andExpect(header().string(
                         HttpHeaders.RETRY_AFTER, "60"
                 ))
-
+                .andExpect(header().string(
+                        HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS,
+                        "Retry-After"
+                ))
                 .andExpect(jsonPath("$.code")
                         .value("RATE_LIMIT_EXCEEDED"))
 
@@ -166,6 +169,41 @@ public class AuthRateLimitIntegrationTest
                 ));
     }
 
+    @Test
+    void erlaubterOriginErhaeltCorsFreigabe()
+            throws Exception {
+
+        mvc.perform(
+                        options("/api/anmeldung")
+
+                                .header(
+                                        HttpHeaders.ORIGIN,
+                                        "http://localhost:5173"
+                                )
+
+                                .header(
+                                        HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD,
+                                        "POST"
+                                )
+
+                                .header(
+                                        HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                                        "Content-Type,X-XSRF-TOKEN"
+                                )
+                )
+                .andExpect(status().isOk())
+
+                .andExpect(header().string(
+                        HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN,
+                        "http://localhost:5173"
+                ))
+
+                .andExpect(header().string(
+                        HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS,
+                        "true"
+                ));
+    }
+
 
 //------------------------------------------------HilfsMethoden---------------------------------------------------------
 
@@ -231,6 +269,10 @@ public class AuthRateLimitIntegrationTest
                         .header(
                                 "X-XSRF-TOKEN",
                                 csrf.getValue()
+                        )
+                        .header(
+                                HttpHeaders.ORIGIN,
+                                "http://localhost:5173"
                         )
 
                         .contentType(MediaType.APPLICATION_JSON)

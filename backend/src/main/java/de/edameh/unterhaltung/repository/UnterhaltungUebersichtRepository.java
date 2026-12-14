@@ -80,7 +80,7 @@ public class UnterhaltungUebersichtRepository {
                             LocalDateTime.class
                     );
 
-                    // Leere Unterhaltungen besitzen keine letzte Nachricht.
+                    // Jede fachlich gültige Unterhaltung besitzt mindestens eine Nachricht.
                     var letzteNachricht =
                             new UnterhaltungVorschauResponse.LetzteNachrichtResponse(
                                           rs.getString("letzte_nachricht_inhalt"),

@@ -6,7 +6,7 @@ Dieses Dokument ist die **verbindliche Source of Truth** für die REST-API des M
 
 **Basis-Pfad:** `/api`
 
-Stand 2026-12-12: Review 12.2 (Datenbank und Performance) ist laut Entwickler erfolgreich getestet. Letzte direkt geprüfte Quellcodebasis: ZIP (8) mit 232 erfolgreichen Backend-Tests vor Review 12.2. Review 12.3 ergänzt den Zielvertrag für Produktionskonfiguration und Auth-Rate-Limiting. Umsetzung und vollständige Testabnahme dieser neuen Änderungen stehen noch aus.
+Stand 2026-12-13: Quellcodebasis `Edameh Projekt(10).zip`, 248 erfolgreiche Backend-Tests in 34 Surefire-Berichten. Review 12.3 (Production-Konfiguration und Auth-Rate-Limiting) ist implementiert und vom Entwickler erfolgreich getestet. Review 12.4 ergänzt die Zielkonfiguration für CORS, gezielte Dependency-Patches und Datenintegrität (V9); diese Änderungen sind noch nicht abgenommen. Die fachlichen REST-Endpunkte, Request- und Response-Formate bleiben unverändert. Echte Frontend-Backend-Integration und Deployment stehen noch aus.
 
 ---
 
@@ -56,13 +56,13 @@ Für die lokale Entwicklung darf das React-Frontend unter:
 
 auf das Spring-Backend zugreifen.
 
-CORS erlaubt nur ausdrücklich konfigurierte Origins (`edameh.security.cors.allowed-origins`, kommasepariert) und verwendet `allowCredentials = true`. Keine Wildcard mit Credentials. Ohne konfigurierte Origins sind Cross-Origin-Zugriffe nicht erlaubt. `Retry-After` wird bei erlaubten Cross-Origin-Antworten als lesbarer Header freigegeben.
+CORS erlaubt nur ausdrücklich konfigurierte Origins (`edameh.security.cors.allowed-origins`, kommasepariert) und verwendet `allowCredentials = true`. Keine Wildcard mit Credentials. Ohne konfigurierte Origins sind Cross-Origin-Zugriffe nicht erlaubt. Ziel in Review 12.4: leere Basis-Allowlist (Localhost nur im Profil `local`), explizit eingebundener CORS-Bean. `Retry-After` wird bei erlaubten Cross-Origin-Antworten als lesbarer Header freigegeben. Die ergänzenden positiven Preflight- und Header-Assertions müssen noch erfolgreich ausgeführt werden.
 
 **Produktionsziel:** HTTPS, Frontend und `/api` unter einem gemeinsamen Origin. Das Profil `prod` setzt Secure-Cookies, liest Datenbankzugangsdaten aus `EDAMEH_DB_URL`, `EDAMEH_DB_USERNAME` und `EDAMEH_DB_PASSWORD` und bindet das Backend an `127.0.0.1:8080`. Reverse Proxy auf derselben Maschine; bei anderer Topologie Bind-Adresse und ausschließlich vertrauenswürdige Proxy-Adressen ausdrücklich neu konfigurieren. Der Proxy muss Forwarded-Header überschreiben; keine direkte öffentliche Erreichbarkeit des Backends. `SameSite=Lax` bleibt bestehen, daher wird echtes Cross-Site-Deployment nicht vorausgesetzt. TLS und Proxy-Konfiguration sind vor Freigabe real zu testen.
 
 ### 1.4 Einheitliches Fehlerformat
 
-Alle API-Fehler folgen grundsätzlich diesem Format:
+Fachliche API-Fehler sowie die im `GlobalExceptionHandler` behandelten Fehler folgen diesem Format. Fehler auf CORS-/Proxy-Ebene oder nicht speziell behandelte Infrastrukturfehler müssen nicht dieses JSON-Format liefern:
 
 ```json
 {
@@ -91,7 +91,7 @@ Typische Codes:
 * `ADVERTISEMENT_CLOSED`
 * `RATE_LIMIT_EXCEEDED` (HTTP 429 für Auth-Anfragen bei aktivierter Begrenzung)
 
-### 1.5 Authentifizierungs-Rate-Limiting (Review 12.3 – Ziel)
+### 1.5 Authentifizierungs-Rate-Limiting (Review 12.3 – implementiert)
 
 Bei aktiviertem Rate Limiting gelten für `POST /api/anmeldung` und `POST /api/registrierung` gemeinsame Budgets innerhalb eines gleitenden Zeitfensters von 60 Sekunden. Standardwerte: 10 zugelassene Versuche pro Client-IP, 5 pro kleingeschriebener E-Mail (Locale.ROOT) und 120 global pro Backend-Instanz; Grenzwerte sind konfigurierbar. Alle drei Budgets müssen einen weiteren Versuch zulassen. Auch erfolgreiche Versuche zählen. CSRF und DTO-Validierung müssen zuvor erfolgreich sein; abgelehnte Rate-Limit-Anfragen zählen nicht erneut. Die Client-IP stammt aus `HttpServletRequest.getRemoteAddr()` nach der vertrauenswürdigen Proxy-Verarbeitung, niemals direkt aus einem ungeprüften Request-Header.
 
@@ -119,6 +119,9 @@ Rate Limiting ist im Profil `prod` aktiviert; in der Basiskonfiguration (lokal u
 |technologieIds pro Profil|0–20|
 |nachrichteninhalt|1–2000 Zeichen nach dem Trimmen, nicht leer|
 |suchbegriff|max. 100 Zeichen|
+|projektstand|verpflichtender Enum-Wert gemäß Abschnitt 3|
+
+Review 12.4 (Ziel): V9 setzt den bereits fachlich vorgeschriebenen `projektstand` auch im Datenbankschema auf NOT NULL. Die Eigentümer-ID einer Unterhaltung muss mit dem Eigentümer der zugehörigen Anzeige übereinstimmen; V9 ergänzt hierfür einen zusammengesetzten Fremdschlüssel. Die Mindestanzahl von Nachrichten und die Absender-Teilnehmer-Regel werden weiterhin durch Domain und Service durchgesetzt. Keine Änderung der HTTP-Nutzdaten oder Fehlercodes.
 
 ---
 
@@ -404,7 +407,7 @@ Frontend-Formulare verwenden diese Endpoints statt hardcodierter Kategorien oder
 |size|Seitengröße|`20`|
 |sort|erlaubte Sortierung|`erstelltAm,desc`|
 
-**Seitengröße:** `1` bis `50`. `page` ist eine nicht negative Ganzzahl. Der Offset (`page * size`) darf `2147483647` nicht überschreiten (Review 12.2 laut Entwickler erfolgreich getestet). Bei ungültiger Pagination: `400 VALIDATION_ERROR` mit dem Feldfehler `page` bzw. `size`. Eine gültige Seite außerhalb des vorhandenen Bereichs liefert `200 OK` mit leerer `content`-Liste. Die ID dient als zweites Sortierkriterium in derselben Richtung.
+**Seitengröße:** `1` bis `50`. `page` ist eine nicht negative Ganzzahl. Der Offset (`page * size`) darf `2147483647` nicht überschreiten (Review 12.2 in ZIP (10) implementiert und getestet). Bei ungültiger Pagination: `400 VALIDATION_ERROR` mit dem Feldfehler `page` bzw. `size`. Eine gültige Seite außerhalb des vorhandenen Bereichs liefert `200 OK` mit leerer `content`-Liste. Die ID dient als zweites Sortierkriterium in derselben Richtung.
 
 Erlaubte Sortierungen:
 
@@ -586,7 +589,7 @@ Optionale Parameter:
 - ACTIVE und CLOSED werden berücksichtigt.
 - Soft-gelöschte Anzeigen werden ausgeschlossen.
 - Der Statusfilter ist optional.
-- Die Seitengröße liegt zwischen 1 und 50, `page` beginnt bei 0. Der Offset (`page * size`) darf `2147483647` nicht überschreiten (Review 12.2 laut Entwickler erfolgreich getestet). Ungültige Pagination liefert `400 VALIDATION_ERROR` mit passendem Feldfehler. Eine gültige Seite außerhalb des vorhandenen Bereichs liefert eine leere `content`-Liste.
+- Die Seitengröße liegt zwischen 1 und 50, `page` beginnt bei 0. Der Offset (`page * size`) darf `2147483647` nicht überschreiten (Review 12.2 in ZIP (10) implementiert und getestet). Ungültige Pagination liefert `400 VALIDATION_ERROR` mit passendem Feldfehler. Eine gültige Seite außerhalb des vorhandenen Bereichs liefert eine leere `content`-Liste.
 - Erlaubte Sortierungen:
   - erstelltAm,asc
   - erstelltAm,desc

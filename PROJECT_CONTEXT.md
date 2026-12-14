@@ -2,16 +2,17 @@
 
 ## Aktueller Stand
 
-Stand: 2026-12-12, Beginn Backend Review & Security Review (12.3).
+Stand: 2026-12-13, Beginn Backend Review & Security Review (12.4).
 
-- Alle fachlichen MVP-Backend-Endpunkte sind implementiert; Review 12.1 (BCrypt-Bytegrenze, Dummy-Hash beim Login) ist im Quellcode von ZIP (8) vorhanden.
-- Letzte direkt geprüfte Quellcodebasis: `Edameh Projekt(8).zip`. Die 30 enthaltenen Surefire-XML-Berichte weisen 232 Backend-Tests, 0 Failures, 0 Errors, 0 Skipped aus. Der Entwickler hat die erfolgreiche Ausführung aller Tests nach Review 12.2 bestätigt. Der erwartete Stand danach ist 237 Backend- und 57 Frontend-Tests; exakte aktuelle Reports und geänderte Quellen wurden nicht erneut vorgelegt.
-- Review 12.2 ist laut Entwickler erfolgreich getestet: OSIV aus, Schutz gegen In-Memory-Pagination, V8 mit zwei partiellen Anzeigenindizes, Offset-Validierung und Query-Regressionstests. Flyway-Zielstand nach 12.2: V1 bis V8. Keine Änderungen an früheren Migrationen.
-- Review 12.3 (aktuell, Ziel): gemeinsame sichere Konfiguration, externes lokales Profil, Produktionsprofil, konfigurierbares CORS, Secure-CSRF-Cookie und Auth-Rate-Limiting. Umsetzung und vollständige Testabnahme noch offen.
-- Die zwei neuen reinen Java-Klassen des Rate Limiters wurden separat unter Java 21 kompiliert und mit einem Standalone-Smoke-Test (IP, E-Mail, global, Fensterablauf, parallele Anfragen) geprüft; keine Ausführung der Maven-, Spring-, Testcontainers- oder Frontend-Tests für 12.3 durch die Dokumentationsprüfung.
-- Echte Frontend-Backend-Integration, finaler Backend Review und Deployment sind offen. Nicht als produktionsbereit deklarieren.
+- Alle fachlichen MVP-Backend-Endpunkte sind implementiert. Die Entwicklerbestätigung zum erfolgreichen Testlauf liegt vor. Letzte direkt geprüfte Quellcodebasis: `Edameh Projekt(10).zip`.
+- 34 Surefire-XML-Berichte aus ZIP (10): **248 Backend-Tests, 0 Failures, 0 Errors, 0 Skipped**. Die Frontend-Testzahl wurde nicht anhand eines aktuellen Vitest-Berichts unabhängig verifiziert.
+- Review 12.1 und 12.2 sind im Quellcode und in den Testberichten vorhanden: BCrypt-Bytegrenze, Dummy-Hash, OSIV aus, Schutz gegen In-Memory-Pagination, Offset-Prüfung, V8 und Query-Regressionstests. Flyway-Iststand: V1 bis V8.
+- Review 12.3: externe lokale Konfiguration, Produktionsprofil, Session- und CSRF-Cookies, konfigurierbares CORS und Auth-Rate-Limiting sind implementiert. Sechs Rate-Limit-Unit-Tests, vier Auth-Rate-Limit-Integrationstests und ein Produktionsprofil-Test sind erfolgreich. Der positive CORS-Preflight-Test fehlt im ZIP; `Retry-After` ist noch nicht als Exposed Header gesetzt. Beides wird in 12.4 ergänzt.
+- Tatsächlich im gelieferten JAR: Spring Boot 4.1.3, Spring Framework 7.0.11, Spring Security 7.1.3, Hibernate ORM 7.4.15.Final, PostgreSQL JDBC 42.7.14, Flyway 12.4.0, Embedded Tomcat 11.0.27. Java 25. Im gelieferten JAR wurden keine Dateien namens `application-local.properties` oder `.env*` gefunden; das ist keine vollständige Geheimnisprüfung.
+- Review 12.4 (Ziel, noch nicht abgenommen): gezielte Patch-Updates auf Hibernate 7.4.18.Final und Tomcat 11.0.29, explizite CORS-Konfiguration und positiver Preflight-Test, Datenintegritätsmigration V9, realistische Testfixtures und Datenintegritätstests. Keine neuen fachlichen Endpunkte. Erwarteter Backend-Teststand nach Umsetzung: 253, sofern keine anderen Tests geändert werden.
+- Echte Frontend-Backend-Integration, vollständige Abhängigkeitsprüfung, reale TLS-/Proxy-Abnahme und Deployment bleiben offen. Nicht als produktionsbereit deklarieren.
 
-Dokumentationsbasis: ZIP (8), vollständige Dokumente aus Review 12.2 und anschließende Testbestätigung des Entwicklers. Die ZIP-Datei enthält lokale Konfigurationsdateien (`.env`, `application-local.properties`); nicht öffentlich weitergeben. Keine Geheimnisse in dieser Dokumentation übernommen.
+Dokumentationsbasis: ZIP (10), dessen Quellcode, Surefire-Berichte und JAR-Inhaltsliste sowie die Entwicklerbestätigung. Keine eigene erneute vollständige Testausführung. ZIP (10) enthält weiterhin lokale Konfigurationsdateien; nicht öffentlich weitergeben. Keine Geheimnisse in diese Dokumentation übernommen.
 
 ---
 
@@ -41,17 +42,22 @@ Dokumentationsbasis: ZIP (8), vollständige Dokumente aus Review 12.2 und anschl
 - Security-Review 12.1 (implementiert und getestet): wiederverwendbare Jakarta-Constraint `@Utf8MaxBytes(72)` für Passwortfelder; UTF-8-Byteprüfung statt einer alleinigen Zeichenzahlgrenze. `AnmeldungService` erzeugt einmalig einen Dummy-BCrypt-Hash und prüft auch bei unbekannter E-Mail genau einmal das eingegebene Passwort. Keine künstliche Wartezeit und keine Aussage über exakt konstante Laufzeit.
 
 - Anzeigenlisten: `EntityGraph` lädt Eigentümer und Kategorie; `@BatchSize(50)` auf `technologien` und `arbeitsweisen` bleibt erhalten. Keine ungeprüfte Erweiterung des paginierten Fetch-Plans um Collection-Fetch-Joins.
-- Review 12.2 (laut Entwickler getestet): `spring.jpa.open-in-view=false` und `hibernate.query.fail_on_pagination_over_collection_fetch=true` in der gemeinsamen Konfiguration. DTO-Mapping bleibt innerhalb der Service-Transaktionen.
-- Review 12.2 (laut Entwickler getestet): V8 mit `idx_anzeigen_status_erstellt_nicht_geloescht` auf `(status, erstellt_am DESC, id DESC)` und `idx_anzeigen_eigentuemer_erstellt_nicht_geloescht` auf `(eigentuemer_id, erstellt_am DESC, id DESC)`, jeweils `WHERE geloescht_am IS NULL`. Query-Pläne und tatsächliche Laufzeitverbesserungen sind noch nicht gemessen.
-- Review 12.2 (laut Entwickler getestet): Hibernate-Statistik nur im Query-Regressionstest aktivieren. Für die Anzeige-Listen erwartetes Budget von höchstens sechs vorbereiteten Hibernate-Statements bei einer Seite mit zwölf Anzeigen; Testdaten vorher separat committen. Kein globaler Statistikmodus in Produktion.
-- Review 12.3 (Ziel): Basiskonfiguration mit Schema-Validierung, Flyway, OSIV aus, Session-Timeout 30 Minuten Inaktivität, HttpOnly-Session-Cookie, SameSite=Lax, Cookie-only-Tracking und `spring.web.error.*` ohne interne Fehlerdetails (Spring Boot 4.1).
-- `application-local.properties` aus `src/main/resources` nach `backend/config/` verschieben (Arbeitsverzeichnis `backend`, aktives Profil `local`); bleibt ignoriert. JAR nach `clean package` auf versehentlich enthaltene lokale Konfiguration/Secrets prüfen. `prod` liest Datenbankzugänge ausschließlich aus extern gesetzten Umgebungsvariablen; keine produktiven Secrets in Git oder Vite-Variablen.
-- Review 12.3 (Ziel): gleicher HTTPS-Origin für UI und API, einzelner Backend-Prozess, Bind-Adresse 127.0.0.1, vertrauenswürdiger Reverse Proxy auf demselben Host, `server.forward-headers-strategy=native` (Boot 4.1), ausschließlich explizit vertraute Proxy-Adresse, Forwarded-Header am Proxy überschreiben; echte TLS-/Proxy-Abnahme bleibt offen. CORS-Allowlist konfigurierbar und standardmäßig leer; Localhost nur im lokalen Profil. Beide Cookies sind im Profil `prod` Secure, CSRF-Cookie bleibt HttpOnly=false.
-- Review 12.3 (Ziel): `AuthRateLimiter` als Singleton-Bean, synchronisierte Sliding-Window-Reservierung (60 s) über Deque und getrennte IP-/E-Mail-Maps, globale Obergrenze begrenzt den Speicher. `LongSupplier`/`System.nanoTime` für monotone Zeit und deterministische Tests. Anmeldung und Registrierung teilen Budgets (10 pro IP, 5 pro normalisierter E-Mail, 120 global je Instanz, konfigurierbar); alle zugelassenen gültigen Versuche zählen. Abgelaufene Einträge werden beim nächsten Versuch entfernt. Keine Passwörter im Limiter. Nicht im Standard-Testprofil aktiv, explizite Aktivierung in Rate-Limit-Tests.
-- Review 12.3 (Ziel): Controller prüfen Rate Limiting nach CSRF und Bean Validation, vor DB-/BCrypt-Service. `ZuVieleAuthAnfragenException` wird durch `GlobalExceptionHandler` in 429 `RATE_LIMIT_EXCEEDED` mit `Retry-After: 60` und generischem Text übersetzt. Keine neue Dependency oder Flyway-Migration. Einzelinstanz-Lösung, Neustart leert Zähler; kein vollständiger DDoS-Schutz.
+- Review 12.2 (in ZIP 10 implementiert und getestet): `spring.jpa.open-in-view=false` und `hibernate.query.fail_on_pagination_over_collection_fetch=true` in der gemeinsamen Konfiguration. DTO-Mapping bleibt innerhalb der Service-Transaktionen.
+- Review 12.2 (in ZIP 10 implementiert und getestet): V8 mit `idx_anzeigen_status_erstellt_nicht_geloescht` auf `(status, erstellt_am DESC, id DESC)` und `idx_anzeigen_eigentuemer_erstellt_nicht_geloescht` auf `(eigentuemer_id, erstellt_am DESC, id DESC)`, jeweils `WHERE geloescht_am IS NULL`. Query-Pläne und tatsächliche Laufzeitverbesserungen sind noch nicht gemessen.
+- Review 12.2 (in ZIP 10 implementiert und getestet): Hibernate-Statistik nur im Query-Regressionstest aktivieren. Für die Anzeige-Listen erwartetes Budget von höchstens sechs vorbereiteten Hibernate-Statements bei einer Seite mit zwölf Anzeigen; Testdaten vorher separat committen. Kein globaler Statistikmodus in Produktion.
+- Review 12.3 (implementiert): Basiskonfiguration mit Schema-Validierung, Flyway, OSIV aus, Session-Timeout 30 Minuten Inaktivität, HttpOnly-Session-Cookie, SameSite=Lax, Cookie-only-Tracking und `spring.web.error.*` ohne interne Fehlerdetails (Spring Boot 4.1).
+- `application-local.properties` liegt außerhalb von `src/main/resources` unter `backend/config/` (Arbeitsverzeichnis `backend`, aktives Profil `local`); bleibt ignoriert. JAR nach `clean package` auf versehentlich enthaltene lokale Konfiguration/Secrets prüfen. `prod` liest Datenbankzugänge ausschließlich aus extern gesetzten Umgebungsvariablen; keine produktiven Secrets in Git oder Vite-Variablen.
+- Review 12.3 (Konfiguration implementiert; Deployment-Ziel): gleicher HTTPS-Origin für UI und API, einzelner Backend-Prozess, Bind-Adresse 127.0.0.1, vertrauenswürdiger Reverse Proxy auf demselben Host, `server.forward-headers-strategy=native` (Boot 4.1), ausschließlich explizit vertraute Proxy-Adresse, Forwarded-Header am Proxy überschreiben; echte TLS-/Proxy-Abnahme bleibt offen. CORS-Allowlist konfigurierbar. In ZIP (10) ist die Basis-Allowlist noch auf Localhost gesetzt; in 12.4 wird sie geleert, Localhost bleibt im lokalen Profil erlaubt. Beide Cookies sind im Profil `prod` Secure, CSRF-Cookie bleibt HttpOnly=false.
+- Review 12.3 (implementiert und getestet): `AuthRateLimiter` als Singleton-Bean, synchronisierte Sliding-Window-Reservierung (60 s) über Deque und getrennte IP-/E-Mail-Maps, globale Obergrenze begrenzt den Speicher. `LongSupplier`/`System.nanoTime` für monotone Zeit und deterministische Tests. Anmeldung und Registrierung teilen Budgets (10 pro IP, 5 pro normalisierter E-Mail, 120 global je Instanz, konfigurierbar); alle zugelassenen gültigen Versuche zählen. Abgelaufene Einträge werden beim nächsten Versuch entfernt. Keine Passwörter im Limiter. Nicht im Standard-Testprofil aktiv, explizite Aktivierung in Rate-Limit-Tests.
+- Review 12.3 (implementiert und getestet): Controller prüfen Rate Limiting nach CSRF und Bean Validation, vor DB-/BCrypt-Service. `ZuVieleAuthAnfragenException` wird durch `GlobalExceptionHandler` in 429 `RATE_LIMIT_EXCEEDED` mit `Retry-After: 60` und generischem Text übersetzt. Keine neue Dependency oder Flyway-Migration. Einzelinstanz-Lösung, Neustart leert Zähler; kein vollständiger DDoS-Schutz.
+
+- Review 12.4 (Ziel): Spring Boot 4.1.3 beibehalten; gezielte BOM-Property-Overrides `hibernate.version=7.4.18.Final` (CVE-2026-133442; betroffener HQL-JSON-/MySQL-/MariaDB-Pfad im Projekt nicht festgestellt) und `tomcat.version=11.0.29` (mehrere in 11.0.29 behobene Schwachstellen). Keine Tomcat-Cluster-/Tribes-Konfiguration im geprüften Quellcode. Overrides nach einem späteren Boot-Update erneut bewerten. Vollständiger Dependency-Scan bleibt erforderlich.
+- Review 12.4 (Ziel): `SecurityFilterChain` erhält explizit den vorhandenen `UrlBasedCorsConfigurationSource`; `Retry-After` wird exponiert. Basiskonfiguration ohne erlaubte Fremd-Origins, `local` mit Localhost. Positiver und negativer Preflight sowie 429-Header bei erlaubtem Origin werden geprüft.
+- Review 12.4 (Ziel): `V9__strengthen_data_integrity.sql` setzt `anzeigen.projektstand` auf NOT NULL und ersetzt den einfachen Anzeigen-Fremdschlüssel der Unterhaltungen durch den zusammengesetzten Fremdschlüssel `(anzeige_id, eigentuemer_id)` auf `anzeigen(id, eigentuemer_id)` mit dafür erforderlicher UNIQUE-Constraint. Vorher Bestandsdaten prüfen; keine automatische Korrektur oder Löschung. V1–V8 bleiben unverändert.
+- Review 12.4 (Ziel): `UnterhaltungTestdaten` im Testquellcode erzeugt Unterhaltung und erste Nachricht innerhalb der bestehenden Testtransaktion. Drei tatsächlich leere Fixture-Pfade in `AnzeigeDetailsIntegrationTest`, `AnzeigeBearbeitenIntegrationTest` und `EigenesProfilIntegrationTest` werden ersetzt. `AnzeigeSchliessenIntegrationTest` und `AnzeigeLoeschenIntegerationTest` legen bereits unmittelbar danach eine erste Nachricht an; nicht doppelt ergänzen. Die Mindestanzahl von Nachrichten und die Absender-Teilnehmer-Regel bleiben auf Service-/Domain-Ebene abgesichert; V9 allein erzwingt sie nicht.
 
 ---
-## Umgesetzte Backend-Module und Authentifizierungsfluss (Stand 2026-12-11)
+## Umgesetzte Backend-Module und Authentifizierungsfluss (Stand 2026-12-13)
 
 - `de.edameh.auth.controller`: `RegistrierungController` (`POST /api/registrierung`), `AnmeldungController` (`POST /api/anmeldung`), `AbmeldungController` (`POST /api/abmeldung`) und `CsrfController` (`GET /api/csrf`).
 - `de.edameh.auth.dto`: `RegistrierungRequest`, `AnmeldungRequest`, `CsrfResponse`; `de.edameh.benutzer.dto.BenutzerResponse` ist das sichere API-Ausgabeformat ohne Passwort/Hash.
@@ -109,7 +115,7 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 - Soft-gelöschte Anzeigen liefern bei `GET /api/anzeigen/{id}` für alle Benutzer `404 Not Found`.
 - Anzeigen werden im MVP per Soft Delete gelöscht.
 - Gelöschte Anzeigen verwenden `geloescht_am`.
-- Review 12.2 (laut Entwickler getestet): öffentliche und eigene Anzeigenlisten verwenden `page >= 0`, `1 <= size <= 50`, maximalen Offset 2147483647 und stabile Sortierung nach `erstelltAm` und `id` in derselben Richtung. Ungültige Offset-Werte liefern `400 VALIDATION_ERROR` mit `fieldErrors.page`.
+- Review 12.2 (in ZIP 10 implementiert und getestet): öffentliche und eigene Anzeigenlisten verwenden `page >= 0`, `1 <= size <= 50`, maximalen Offset 2147483647 und stabile Sortierung nach `erstelltAm` und `id` in derselben Richtung. Ungültige Offset-Werte liefern `400 VALIDATION_ERROR` mit `fieldErrors.page`.
 
 ### Anzeigentyp
 
@@ -209,34 +215,34 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ## Aktueller Arbeitsschritt
 
-Backend Review & Security Review, Teil 12.3: Production-Konfiguration und Rate Limiting.
+Backend Review & Security Review, Teil 12.4: abschließende Backend-Härtung vor der echten Frontend-Integration.
 
-- Gemeinsame `application.properties` aktualisieren; `spring.web.error.*` (nicht die alten `server.error.*`-Namen). `application-local.properties` extern ablegen und `application-prod.properties` ohne Secrets erstellen. Profil `test` unverändert lassen.
-- `SecurityConfig`: CORS-Origins aus Konfiguration, Credentials nur mit expliziter Allowlist, `Retry-After` exponieren; CSRF-Cookie mittels Cookie-Customizer auf Secure (prod) und SameSite=Lax setzen; AuthRateLimiter-Bean konfigurieren. Filter Chain und Session-An-/Abmeldung unverändert.
-- `AuthRateLimiter` und `ZuVieleAuthAnfragenException` erstellen; in beide Auth-Controller injizieren; vor Service-Aufruf IP und validierte E-Mail prüfen. `GlobalExceptionHandler` um 429 erweitern.
-- `AuthRateLimiterTest`: sechs Unit-Tests (IP, E-Mail unabhängig von IP/Case, global, Sliding Window, Parallelität, deaktiviert). `AuthRateLimitIntegrationTest`: fünf HTTP-Tests (gemeinsames Budget/Registrierung, E-Mail-Budget, CSRF, erlaubter und abgelehnter Preflight). `ProdProfilIntegrationTest`: ein echter eingebetteter HTTP-Server-Test mit `prod`, Testcontainer-DB, Secure-/HttpOnly-/SameSite-Cookies, Session-Zugriff und Forwarded-HTTPS-Same-Origin. Keine echte TLS-/Proxy-Infrastruktur im Test.
-- Frontend: vorhandene `ApiError`/`applyFormError` behandeln 429; ein neuer UI-Test mit MSW-Override. Mock-Demo implementiert keinen aktiven serverseitigen Limiter. Keine automatische Wiederholung. Erwartete neue Tests: 12 Backend, 1 Frontend; erwartete Gesamtzahlen 249 bzw. 58, sofern vorige Sollzahlen unverändert sind.
-- Alle Tests, Lint, Build und JAR-Inhalt prüfen. Teststatus von Review 12.3: ausstehend; erst nach Abnahme committen.
+- `pom.xml`: Hibernate 7.4.18.Final und Tomcat 11.0.29 über gezielte Versions-Properties; tatsächliche Versionen im Maven-Dependency-Tree und im neu gebauten JAR kontrollieren. Alle Tests ausführen, verbleibende Security-Warnungen bewerten.
+- `SecurityConfig`: vorhandenen CORS-Bean explizit einbinden, `Retry-After` freigeben. `application.properties`: Basis-Allowlist leer; lokaler Origin bleibt in `backend/config/application-local.properties`.
+- `AuthRateLimitIntegrationTest`: positiven Preflight-Test wieder ergänzen; bestehende POST-Hilfsmethode mit erlaubtem Origin und bestehenden 429-Test mit Exposed-Header-Assertion ergänzen. Ein zusätzlicher Testfall.
+- V9: vor Anwendung `projektstand IS NULL` und inkonsistente Unterhaltungseigentümer prüfen. NOT NULL für Projektstand, zusammengesetzte FK/UNIQUE-Constraints für Anzeige und Eigentümer. Keine historischen Migrationen verändern.
+- `UnterhaltungTestdaten` als Test-Fixture-Helfer; drei tatsächlich leere Fixture-Pfade ersetzen. Bereits vorhandene erste Nachrichten in Schließ-/Löschtests nicht duplizieren. Veralteten Kommentar zu leeren Unterhaltungen in `UnterhaltungUebersichtRepository` korrigieren.
+- `DatenintegritaetIntegrationTest`: gültige Unterhaltung mit erster Nachricht, NULL-Projektstand (SQLSTATE 23502), fremder Eigentümer (23503), Ablehnung eines fremden Absenders durch die Domain (4 neue Tests).
+- Erwartete Gesamtzahl: 253 Backend-Tests (248 + 5), sofern keine weiteren Änderungen. Alle Tests, Lint, Build und JAR-Prüfung ausführen. Neue Änderungen noch nicht kompiliert oder ausgeführt; erst nach erfolgreicher Abnahme committen. Kein Anspruch auf vollständige Sicherheitszertifizierung.
 
 ---
 
 ## Nächster Schritt
 
-1. Review 12.3 implementieren; Backend-/Frontend-Tests, Lint, Build und JAR-Prüfung ausführen; dann committen.
-2. Review 12.4: abschließender Backend- und Security-Review, Datenintegrität, Testfixtures, Abhängigkeiten, Testabdeckung, Passwortpolitik vor öffentlichem Release.
-3. Echte Frontend-Backend-Integration, Ende-zu-Ende-Flows, ältere Nachrichtenseiten und Lesestatus-Synchronisation.
-4. Deployment/MVP vorbereiten: HTTPS, Proxy-Vertrauensgrenze, Request-Body-Limit und zusätzliche Edge-Rate-Limits, DB-Sicherheit/Backups, Monitoring, reale Last- und Sicherheitsabnahme.
+1. Review 12.4 implementieren, V9 auf Testcontainer und lokale Datenbank anwenden, Maven- und Frontend-Tests, Lint, Build sowie JAR-/Dependency-Prüfung durchführen; offene Warnungen einordnen, dann committen.
+2. Echte Frontend-Backend-Integration: Mock API deaktivieren, Session/CSRF im Browser, vollständige Benutzerflüsse, ältere Nachrichtenseiten und Lesestatus-Synchronisation prüfen und ergänzen.
+3. Deployment/MVP vorbereiten: HTTPS, Proxy-Vertrauensgrenze, Request-Body-Limit und zusätzliche Edge-Rate-Limits, DB-Sicherheit/Backups, Monitoring, Passwortpolitik, aktuelle Dependency-/Security-Abnahme und Lasttests. Erst nach Freigabe öffentlich bereitstellen.
 
 ---
 
 ## Offene Entscheidungen
 
-- Leere Unterhaltungen sind nicht mehr zulässig. Die Regel ist auf Anwendungsebene umgesetzt; ältere direkt per SQL erzeugte Testfixtures sollen beim abschließenden Review angepasst werden.
+- Leere Unterhaltungen sind fachlich nicht zulässig. Die Regel ist auf Anwendungsebene umgesetzt; drei tatsächlich leere Testfixture-Pfade werden in 12.4 korrigiert. Direkte SQL-Schreibzugriffe können die Regel weiterhin umgehen; kein Deferred-Trigger in V9.
 - Reihenfolge der Nachrichtenseiten ist festgelegt. Die UI für ältere Seiten fehlt noch; Cursor-Pagination bleibt eine spätere Option (Offset-Pagination kann bei neuen Nachrichten Seiten verschieben).
 - Die reguläre Send-Anfrage ist nicht idempotent; keine automatische Wiederholung ohne gesondertes Konzept zur Deduplizierung.
 - Echte Frontend-Backend-Integration und Lesestatus-Synchronisation sind offen. Der PATCH markiert im MVP die ganze Unterhaltung, einschließlich nicht geladener Seiten und eventuell zwischen GET und PATCH eingegangener Nachrichten. Ein Lesewasserzeichen für tatsächlich gesehene Nachrichten bleibt eine spätere Erweiterung. Die UI soll beim Integrationsreview auch neu eingehende ungelesene Nachrichten und die Invalidierung des Nachrichtencaches zuverlässig behandeln.
 - Review 12.1: Bytegrenze für BCrypt und Laufzeit-Härtung sind implementiert und getestet. Die Mindestlänge 8 bleibt vorerst bestehen; stärkere Passwortpolitik (insbesondere ohne MFA), kompromittierte Passwörter und eine spätere Migration auf Argon2id vor Veröffentlichung bewerten. Legacy-Konten mit früher akzeptierten Passwörtern über 72 Bytes wären vor einer Umstellung gesondert zu behandeln.
-- Die Registrierung liefert weiterhin 409 für bekannte E-Mails; vollständiger Schutz vor Kontoenumeration ist damit nicht erreicht. Review 12.3 ergänzt einen Limiter und Produktionskonfiguration; tatsächliche Implementierung, Testabnahme und Deployment bleiben offen.
+- Die Registrierung liefert weiterhin 409 für bekannte E-Mails; vollständiger Schutz vor Kontoenumeration ist damit nicht erreicht. Review 12.3 hat Limiter und Produktionskonfiguration implementiert; reale Deployment-Abnahme bleibt offen.
 - Andere fachliche Dokumente (`domaenenmodell.md`, `datenbankentwurf.md`, `frontend-vorgaben.md`, `user-flows.md`) auf Übereinstimmung mit der Regel „Unterhaltung mit erster Nachricht“ prüfen; in diesem Aktualisierungsschritt wurden nur API Contract und Project Context bearbeitet.
 
 - Review 12.3: Rate-Limit-Budgets sind initiale, nicht lastgetestete Werte. Ein globales Budget kann legitime Auth-Anfragen blockieren; ein E-Mail-Budget kann gezielt ausgeschöpft werden, und NAT-Nutzer teilen IP-Budgets. Nur eine Instanz, Zustand im RAM, keine permanente Sperre, kein Schutz vor sämtlichen Bot-/DDoS-Angriffen. Proxy-Rate-Limits auch für ungültige Requests/CSRF/JSON-Größe, gemeinsamer Zustand bei Skalierung und Monitoring vor öffentlicher Freigabe bewerten. Die E-Mail-Normalisierung deckt nicht sämtliche Provider-Aliase/Unicode-Sonderfälle ab.
@@ -244,11 +250,19 @@ Backend Review & Security Review, Teil 12.3: Production-Konfiguration und Rate L
 - Review 12.2: Offset-Prüfung verhindert einen nicht darstellbaren JPA-Offset, aber keine teuren tiefen Seiten; bei realer Last Cursor-Pagination und sinnvolle Request-Grenzen evaluieren.
 - Die unpaginierte Inbox und die Textsuche mit `lower(...) LIKE '%...%'` sowie lange Technologiefilter können bei wachsender Datenmenge teuer werden. Query-Pläne mit repräsentativen Daten messen; Trigram-Indizes, Filtergrenzen und Inbox-Pagination nicht ohne bewusste Vertragsentscheidung ergänzen.
 - V8-Indexwahl und Query-Latenz sind noch nicht nachgewiesen. Hibernate-Statement-Zahl allein ist kein Lasttest und umfasst keine direkten JdbcTemplate-Abfragen. `datenbankentwurf.md` bei der finalen Dokumentationsprüfung an V8 anpassen.
-- Datenintegrität: Teilnehmer- und Erstnachrichtenregel werden über Domain/Service abgesichert, nicht vollständig durch Datenbank-Constraints; ältere direkte Testfixtures, nicht-nullbarer Projektstand und übrige Schema-Regeln in Review 12.4 prüfen.
+- Datenintegrität: V9 (Ziel) sichert den Anzeige-Eigentümer der Unterhaltung und den Pflicht-Projektstand zusätzlich auf DB-Ebene. Absender-Teilnehmer-Regel und Mindestanzahl Nachrichten bleiben Domain-/Service-Invarianten; Schutz vor beliebigen direkten SQL-Schreibzugriffen ist nicht vollständig. `datenbankentwurf.md` und die übrigen fachlichen Dokumente nach Abnahme mit V9 und dem aktuellen Erstnachrichten-Flow abgleichen.
+- Review 12.4: verbleibende Dependency-Warnungen einzeln nach Version, betroffener Funktion und Verwendungsumfang bewerten. Kein vollständiger SCA-Scan durchgeführt. Der alte Hibernate- und Tomcat-Stand ist im gelieferten JAR nachgewiesen; neue Patch-Versionen und Tests sind noch abzunehmen.
+- Weitere bekannte Review-Punkte: einheitliche Behandlung veralteter Sessions auch in Anzeigen/Profil, konsistente HTTP(S)-URL-Validierung, Input-Grenzen für lange Technologiefilter und Protokollierung ohne sensible Daten. Nicht in diesem Schritt umgesetzt; vor öffentlicher Freigabe bewerten.
 
 ---
 
 ## Änderungsprotokoll
+
+### 2026-12-13 – Production-Review 12.3 abgenommen; Beginn abschließender Review 12.4
+
+- ZIP (10) geprüft: 248 erfolgreiche Backend-Tests in 34 Surefire-Berichten. Keine neue unabhängige vollständige Testausführung. Spring Boot 4.1.3 und Java 25 bestätigt; JAR enthält noch Hibernate 7.4.15.Final und Tomcat 11.0.27, aber keine lokale Konfigurationsdatei bzw. `.env*` nach Dateinamenprüfung.
+- Production-Profil, Rate Limiting und Cookie-Tests im Quellcode vorhanden. Fehlender positiver CORS-Test, fehlender Exposed Header, drei leere Testfixture-Pfade und zwei Schema-Lücken identifiziert.
+- Zieländerungen für Patch-Updates, CORS-Härtung, V9 und Datenintegritätstests dokumentiert. 12.4 noch nicht abgenommen. Nächster Schritt: echte Frontend-Backend-Integration nach erfolgreicher Abnahme.
 
 ### 2026-12-12 – Performance-Review 12.2 abgenommen; Beginn Production-Review 12.3
 

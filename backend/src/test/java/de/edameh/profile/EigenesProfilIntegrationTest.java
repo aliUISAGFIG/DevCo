@@ -10,6 +10,7 @@ import de.edameh.kategorie.repository.KategorieRepository;
 import de.edameh.profile.domain.Profil;
 import de.edameh.profile.repository.ProfilRepository;
 import de.edameh.technologie.repository.TechnologieRepository;
+import de.edameh.testsupport.UnterhaltungTestdaten;
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
@@ -382,20 +383,7 @@ public class EigenesProfilIntegrationTest extends AbstractPostgresIntegrationTes
             Long interessentId
     ) {
 
-        jdbcTemplate.update("""
-                        INSERT INTO unterhaltungen (
-                            anzeige_id,
-                            eigentuemer_id,
-                            interessent_id,
-                            erstellt_am,
-                            aktualisiert_am
-                        )
-                        VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                        """,
-                anzeigeId,
-                eigentuemerId,
-                interessentId
-        );
+        UnterhaltungTestdaten.erstelleUnterhaltung(jdbcTemplate , anzeigeId , eigentuemerId , interessentId);
     }
 
     private UsernamePasswordAuthenticationToken anmeldung(Long id) {

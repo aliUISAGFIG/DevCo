@@ -9,6 +9,7 @@ import de.edameh.benutzer.domain.Benutzer;
 import de.edameh.benutzer.repository.BenutzerRepository;
 import de.edameh.kategorie.repository.KategorieRepository;
 import de.edameh.technologie.repository.TechnologieRepository;
+import de.edameh.testsupport.UnterhaltungTestdaten;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -86,20 +87,8 @@ public class AnzeigeDetailsIntegrationTest extends AbstractPostgresIntegrationTe
         Anzeige anzeige = neueAnzeige(eigentuemer);
 
 
-        jdbcTemplate.update("""
-                        INSERT INTO unterhaltungen (
-                            anzeige_id,
-                            eigentuemer_id,
-                            interessent_id,
-                            erstellt_am,
-                            aktualisiert_am
-                        )
-                        VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                        """,
-                anzeige.getId(),
-                eigentuemer.getId(),
-                teilnehmer.getId()
-        );
+        UnterhaltungTestdaten.erstelleUnterhaltung(jdbcTemplate , anzeige.getId() , eigentuemer.getId() , teilnehmer.getId());
+
 
 
         if (!"ACTIVE".equals(anzeigenzustand)) {
@@ -193,20 +182,7 @@ public class AnzeigeDetailsIntegrationTest extends AbstractPostgresIntegrationTe
         Anzeige zweiteAnzeige = neueAnzeige(eigentuemer);
 
 
-        jdbcTemplate.update("""
-                        INSERT INTO unterhaltungen (
-                            anzeige_id,
-                            eigentuemer_id,
-                            interessent_id,
-                            erstellt_am,
-                            aktualisiert_am
-                        )
-                        VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                        """,
-                ersteAnzeige.getId(),
-                eigentuemer.getId(),
-                teilnehmer.getId()
-        );
+        UnterhaltungTestdaten.erstelleUnterhaltung(jdbcTemplate , ersteAnzeige.getId() , eigentuemer.getId() , teilnehmer.getId());
 
 
         jdbcTemplate.update("""

@@ -9,6 +9,7 @@ import de.edameh.benutzer.repository.BenutzerRepository;
 import de.edameh.kategorie.repository.KategorieRepository;
 import de.edameh.technologie.domain.Technologie;
 import de.edameh.technologie.repository.TechnologieRepository;
+import de.edameh.testsupport.UnterhaltungTestdaten;
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
@@ -296,21 +297,12 @@ public class AnzeigeBearbeitenIntegrationTest extends AbstractPostgresIntegratio
     @Test
     void UnterhaltungBentutzerDarfNichtBearbeiten() throws Exception {
 
-        jdbcTemplate.update("""
-                        INSERT INTO unterhaltungen (
-                            anzeige_id,
-                            eigentuemer_id,
-                            interessent_id,
-                            erstellt_am,
-                            aktualisiert_am
-                        )
-                        VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                        """,
+        UnterhaltungTestdaten.erstelleUnterhaltung(
+                jdbcTemplate,
                 anzeigeId,
                 eigentuemerId,
                 fremderId
         );
-
         bearbeiten(fremderId, anzeigeId, geaenderteDaten())
                 .andExpect(status().isForbidden());
 
