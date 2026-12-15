@@ -2,17 +2,19 @@
 
 ## Aktueller Stand
 
-Stand: 2026-12-14, Frontend-Backend-Integration 13.2 (Nachrichten, Pagination und Cache).
+Stand: 2026-12-14, Integration 13.2 und reale Browserabnahme 13.3 A vom Entwickler bestätigt; Beginn der abschließenden End-to-End-Abnahme 13.3 B.
 
-- Alle fachlichen MVP-Backend-Endpunkte sind implementiert. Letzte direkt geprüfte Quellcodebasis: `Edameh Projekt(20261214-140558).zip`.
-- 35 Surefire-XML-Berichte: **253 Backend-Tests, 0 Failures, 0 Errors, 0 Skipped**. Spring Boot 4.1.3, Java 25; Hibernate 7.4.18.Final und Tomcat 11.0.29 als gezielte POM-Overrides. Flyway V1–V9 vorhanden. Expliziter CORS-Bean, leere Basis-Allowlist, Exposed Header `Retry-After`, V9 und Test-Fixture-Helfer sind im ZIP vorhanden. Keine vollständige unabhängige SCA- oder Produktionsprüfung.
-- Review 12.1–12.4 abgeschlossen nach Entwicklerbestätigung und den vorliegenden Backend-Testberichten. Historische Details bleiben im Änderungsprotokoll.
-- Integration 13.1: echter lokaler API-Zugriff via Vite-Proxy (127.0.0.1:5173 → 127.0.0.1:8080), Mock API nur ausdrücklich in Development. API-Client normalisiert HTTP-Fehler, verwendet den echten Status, lädt CSRF vor Schreiboperationen und wiederholt Mutationen nicht automatisch.
-- Bei der ersten realen Registrierung trat HTTP 403 auf: `csrf.spa()` erwartet im Header den Raw-Token des Cookies `XSRF-TOKEN`, nicht den maskierten JSON-Token aus `/api/csrf`. Client, Mock-Handler, Test-Setup und API-Client-Tests wurden darauf angepasst. Diese Korrektur liegt nach dem neuesten ZIP; der Entwickler bestätigt erfolgreiche Registrierung und Tests. Keine aktuelle Frontend-Gesamtzahl unabhängig belegt.
-- Schritt 13.2 (Ziel, noch nicht abgenommen): Infinite Query mit 50 Nachrichten pro Seite, ältere Seiten voranstellen, ID-Deduplizierung, Scrollposition erhalten, Lesestatus/Inbox und Verlauf nach PATCH/POST erneut abrufen, Ladefehler mit vorhandenen Daten behandeln. Sieben neue UI-/Cache-Regressionstests. TypeScript-Strict-Check und ESLint der geänderten Dateien erfolgreich auf einer lokalen Kopie mit korrigiertem CSRF-Client; Vitest konnte wegen fehlender Linux-Rolldown-Bindings nicht starten. Lokale Test-, Build- und reale Browserabnahme bleiben erforderlich.
-- Keine neue Dependency, kein Backend-Endpoint und keine Migration in 13.2. Kein Echtzeit-Chat und keine öffentliche Produktionsfreigabe.
+- Aktuelle, direkt gelesene Quellcodebasis: `Edameh Projekt(20261214-162804).zip`. Die Korrektur des CSRF-Clients und die Nachrichten-Pagination aus 13.2 sind in diesem Archiv enthalten.
+- Die 35 mitgelieferten Surefire-XML-Berichte enthalten **253 Backend-Tests, 0 Failures, 0 Errors, 0 Skipped**. Die Zahlen wurden aus den Berichten summiert; in dieser Review-Runde wurde Maven nicht erneut ausgeführt.
+- Der mitgelieferte Vitest-Ergebniscache (Version 5.0.2) führt sieben Testdateien mit `failed: false`, einschließlich `api-client.test.ts` und `nachrichten-pagination.test.tsx`. Er belegt keine genaue Anzahl einzelner Testfälle und ersetzt keinen neuen Testlauf. Der Entwickler bestätigt zusätzlich, dass alle Tests erfolgreich waren. Ein neuer Lint-/Build-Lauf wurde in dieser Runde nicht durchgeführt; die jüngste Rückmeldung nennt ausdrücklich Tests.
+- Spring Boot 4.1.3, Java 25; Hibernate 7.4.18.Final und Tomcat 11.0.29 sind im POM eingetragen. Flyway V1–V9, expliziter CORS-Bean, leere Basis-Allowlist, Exposed Header `Retry-After`, V9 und Test-Fixture-Helfer sind vorhanden. Diese Bestandsaufnahme ist keine neue Dependency-/CVE- oder Produktionsprüfung.
+- Integration 13.1: Vite-Proxy unter `http://127.0.0.1:5173` an `http://127.0.0.1:8080`; `.env.development.local` deaktiviert MSW und verwendet eine leere API-Basis. Der Client liest nach `GET /api/csrf` den Raw-Token aus dem Cookie `XSRF-TOKEN` und setzt `X-XSRF-TOKEN`. Die echte Registrierung nach dieser Korrektur wurde bereits bestätigt.
+- Integration 13.2: Infinite Query mit 50 Nachrichten pro Seite, Voranstellen älterer Seiten, ID-Deduplizierung, Scrollanker, erneuter Abruf von Inbox und Verlauf nach PATCH/POST sowie Fehlerbehandlung mit vorhandenen Daten sind implementiert. Die sieben neuen Nachrichten-Regressionsfälle sind im Quellcode vorhanden; erfolgreiche lokale Tests sind bestätigt.
+- Statischer Integrationsreview: In den geprüften Auth-/CSRF-, Gesprächsstart-, Versand-, Lesestatus- und Pagination-Pfaden wurde keine neue blockierende Vertragsabweichung gefunden. Das ist keine Aussage über Fehlerfreiheit des gesamten Projekts. Es wurde kein Anwendungscode verändert.
+- **Die reale Prüfung 13.3 A mit zwei unabhängigen Browser-Sessions wurde vom Entwickler vollständig als erfolgreich bestätigt.** Nachrichtenfluss, Ungelesen-Zähler, sichtbarer Lesestatus nach manueller Aktualisierung, Wiederöffnung, Persistenz nach Reload und erneuter Versand nach Ab-/Anmeldung sind damit laut Rückmeldung abgenommen. Die übrigen Browserfälle, insbesondere Mehrseiten-Pagination und Scrollposition, sind noch offen (13.3 B). Keine eigene Browserausführung oder neue Testberichte in dieser Runde.
+- Keine neue Dependency, kein Backend-Endpoint und keine Migration in dieser Runde. Kein Polling/WebSocket und keine öffentliche Produktionsfreigabe.
 
-Dokumentationsbasis: letzter verfügbarer ZIP-Quellcode, Surefire-Berichte und Entwicklerbestätigung für die nachträgliche CSRF-Korrektur; lokaler Zielcode für Schritt 13.2. Keine Secrets übernommen. Projektarchive mit lokalen Konfigurationen nicht öffentlich weitergeben.
+Dokumentationsbasis: das oben genannte aktuelle Archiv, die vollständigen zuletzt gelieferten Dokumente aus 13.3 A, seine gespeicherten Testberichte und die aktuelle Entwicklerbestätigung. Lokale Änderungen nach der letzten Übermittlung sind nicht unabhängig geprüft. Tests, statischer Review und reale Browserabnahme werden getrennt dokumentiert. Keine Secrets aus lokalen Konfigurationen in die Dokumentation übernommen.
 
 ---
 
@@ -57,8 +59,8 @@ Dokumentationsbasis: letzter verfügbarer ZIP-Quellcode, Surefire-Berichte und E
 - Review 12.4 (implementiert und getestet): `UnterhaltungTestdaten` im Testquellcode erzeugt Unterhaltung und erste Nachricht innerhalb der bestehenden Testtransaktion. Drei tatsächlich leere Fixture-Pfade in `AnzeigeDetailsIntegrationTest`, `AnzeigeBearbeitenIntegrationTest` und `EigenesProfilIntegrationTest` wurden ersetzt. `AnzeigeSchliessenIntegrationTest` und `AnzeigeLoeschenIntegerationTest` legen bereits unmittelbar danach eine erste Nachricht an; nicht doppelt ergänzen. Die Mindestanzahl von Nachrichten und die Absender-Teilnehmer-Regel bleiben auf Service-/Domain-Ebene abgesichert; V9 allein erzwingt sie nicht.
 
 - Integration 13.1: Same-Origin-Vite-Proxy, `credentials: include`, CSRF-Rohwert aus dem lesbaren Cookie statt maskiertem JSON-Token, Single Flight für gleichzeitig laufende Tokenabrufe. HTTP-Fehler werden normalisiert; HTTP-4xx-Queries und Mutationen werden nicht automatisch wiederholt. Login/Logout und Session-Ablauf leeren den Query-Cache.
-- Integration 13.2 (Ziel): `useMessages` mit `useInfiniteQuery`, Cache-Key `['nachrichten', id]`, `initialPageParam=0`, `staleTime=0`, weitere Seiten anhand von `totalPages`. Chronologische Darstellung durch umgekehrte Seitenreihenfolge und Map nach Nachrichten-ID; Original-Cache nicht mutieren. Neuere Seiten ersetzen bei Überlappungen die Nachrichtendaten. Scrollposition beim Voranstellen älterer Seiten erhalten; bei Öffnen bzw. eigenem Versand zum Ende scrollen. Kein automatischer Nachrichten-Polling-Mechanismus.
-- Integration 13.2 (Ziel): Lesestatus-PATCH erst nach erfolgreicher Teilnehmerprüfung und Laden der Nachrichten; eingehende ungelesene Nachrichten oder Ungelesen-Zähler im Postfach auswerten. `useRef` verhindert Wiederholung desselben Snapshot-Versuchs, auch bei erneutem Rendern; manueller Wiederholungsbutton bei Fehler. Nach PATCH/POST beide Cache-Keys exakt invalidieren, tatsächliche Serverwerte laden. Vorhandene Historie bei normalen Ladefehlern behalten, bei 401/403/404 ausblenden. Manuelle Aktualisierung lädt Postfach und bereits geladene Nachrichtenseiten; Ladebutton während laufender Requests sperren.
+- Integration 13.2 (implementiert; automatisierte Tests bestätigt, Browserabnahme offen): `useMessages` mit `useInfiniteQuery`, Cache-Key `['nachrichten', id]`, `initialPageParam=0`, `staleTime=0`, weitere Seiten anhand von `totalPages`. Chronologische Darstellung durch umgekehrte Seitenreihenfolge und Map nach Nachrichten-ID; Original-Cache nicht mutieren. Neuere Seiten ersetzen bei Überlappungen die Nachrichtendaten. Scrollposition beim Voranstellen älterer Seiten erhalten; bei Öffnen bzw. eigenem Versand zum Ende scrollen. Kein automatischer Nachrichten-Polling-Mechanismus.
+- Integration 13.2 (implementiert; automatisierte Tests bestätigt, Browserabnahme offen): Lesestatus-PATCH erst nach erfolgreicher Teilnehmerprüfung und Laden der Nachrichten; eingehende ungelesene Nachrichten oder Ungelesen-Zähler im Postfach auswerten. `useRef` verhindert Wiederholung desselben Snapshot-Versuchs, auch bei erneutem Rendern; manueller Wiederholungsbutton bei Fehler. Nach PATCH/POST beide Cache-Keys exakt invalidieren, tatsächliche Serverwerte laden. Vorhandene Historie bei normalen Ladefehlern behalten, bei 401/403/404 ausblenden. Manuelle Aktualisierung lädt Postfach und bereits geladene Nachrichtenseiten; Ladebutton während laufender Requests sperren.
 
 ---
 ## Umgesetzte Backend-Module und Authentifizierungsfluss (Stand 2026-12-14)
@@ -219,21 +221,128 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ## Aktueller Arbeitsschritt
 
-Frontend-Backend-Integration, Teil 13.2: Nachrichten-Pagination, Lesestatus und Cache.
+Integration 13.3 B: abschließende End-to-End-Abnahme am realen lokalen Backend.
 
-- `frontend/src/api/queries.ts`: `useMessages(id, enabled)` mit Infinite Query ergänzen; bestehende Hooks erhalten.
-- `Conversation.tsx`: auf `useMessages` umstellen, Seiten chronologisch zusammenführen, IDs deduplizieren, ältere Nachrichten per Button laden und Scrollposition möglichst erhalten. Leseoperation nur bei vorhandener Session und erfolgreicher Zugriffskontrolle starten, ungelesene ältere Nachrichten über Inbox-Zähler berücksichtigen. Gleichen automatischen Leseversuch nicht unkontrolliert wiederholen. Nach erfolgreichem PATCH/POST Nachrichten und Inbox parallel invalidieren. Alte Historie bei temporären Ladefehlern sichtbar lassen.
-- `InboxPage.tsx`: exakte Nachrichten-Invalidierung, Aktualisieren während laufender Abfragen deaktivieren, temporäre Refetch-Fehler anzeigen ohne vorhandene Daten zu verwerfen. Zugriffsfehler weiterhin als Fehleransicht behandeln.
-- `nachrichten-pagination.test.tsx`: sieben neue Tests für drei Seiten (125 Nachrichten), Überlappung bei Offset-Verschiebung und Refresh, ungelesene ältere Nachrichten/eigene Nachrichten, wiederholte neue eingehende Nachricht und Cache, Fehler beim Laden älterer Seiten, manueller Retry nach PATCH-Fehler, Erhalt älterer Seiten nach Versand. Bestehenden Refresh-Test in `presentation.test.tsx` auf aktivierten Button warten lassen.
-- TypeScript und ESLint der geänderten Dateien in lokaler Kopie erfolgreich. Vitest-Start wegen fehlender Linux-Native-Bindings nicht möglich. `npm test`, `npm run lint`, `npm run build` lokal ausführen und zwei reale Konten in getrennten Browserprofilen prüfen; Scrollverhalten, Mehrseiten-Refresh, Lesestatus und Nachrichteneingang kontrollieren. Erst nach erfolgreicher Abnahme committen. Keine API-, Backend- oder Schemaänderung.
+13.3 A wurde vom Entwickler vollständig erfolgreich durchgeführt. Der bestätigte Stand kann mit `feat(frontend): Nachrichten-Pagination und Lesestatus-Synchronisierung implementieren` gesichert werden, sofern noch nicht geschehen. Vor `git add -A` den Status und lokale Secrets prüfen. Keine neue Anwendungscodeänderung, Dependency oder Migration in 13.3 B. Die folgenden Prüfergebnisse sind noch offen; keine vorweggenommene Abnahme.
+
+### Vorbereitung
+
+- Vorhandene funktionierende lokale Prozesse weiterverwenden: PostgreSQL via `docker compose up -d postgres`, Backend mit Profil `local` auf Port 8080, Frontend mit `npm run dev` auf `http://127.0.0.1:5173`, Mock deaktiviert. Origin nicht wechseln.
+- Konto A im normalen Fenster (Eigentümer), Konto B im InPrivate-Fenster (Teilnehmer). URLs der Testanzeige und Unterhaltung aufbewahren. Testanzeige erst im letzten Abschnitt löschen. Ausschließlich lokale Testdaten verwenden.
+- Network/Netzwerk vor den Aktionen mit F12 öffnen, Fetch/XHR auswählen. Bei Fehlern Methode, Pfad, HTTP-Status und Response protokollieren; keine Passwörter, Cookies oder CSRF-Token weitergeben.
+
+### B1 – Profil, Anzeigenbearbeitung und Filter
+
+1. A öffnet `/profil/bearbeiten`, setzt Anzeigename `Test Eins V2`, Über mich `Ich entwickle Backend-Anwendungen mit Java und Spring Boot.`, Standort `Dortmund`, bevorzugte Arbeitsweise `Remote`, Technologien `Java` und `Spring Boot`. Optionalen Links leer lassen. `Änderungen speichern` klicken: PUT `/api/profile/ich` → 200; nach F5 müssen die Daten erhalten sein. B aktualisiert das Gespräch und öffnet A's öffentliches Profil; die neuen öffentlichen Daten sind sichtbar, keine E-Mail oder Passwort-Hashes im öffentlichen DTO.
+2. A öffnet `/meine-anzeigen`, bei der Testanzeige `Bearbeiten`: Titel `E2E-Test – Nachrichten V2`, Beschreibung `Dieses Projekt dient der abschließenden Integration von Edameh.`, Kategorie Backend, Projektstand In Entwicklung, genau Java und Spring Boot, Remote, Standort Dortmund. `Änderungen speichern`: PUT `/api/anzeigen/{id}` → 200, Anzeigen-ID bleibt gleich.
+3. B öffnet `/anzeigen` und sucht nach dem eindeutigen Titel. Kategorie Backend/Frontend, Technologien Java + Spring Boot bzw. zusätzlich Python (AND), Arbeitsweise Remote/Vor Ort, Standort Dortmund/Berlin jeweils positiv/negativ prüfen. Zwischen negativen Fällen passenden Filter wiederherstellen. `Zurücksetzen` entfernt die Filter. A darf seine eigene Anzeige nicht in der öffentlichen Liste sehen, aber unter `/meine-anzeigen`.
+
+### B2 – Reale Mehrseiten-Pagination, Lesestatus und mobile Darstellung
+
+1. Nur die bereits existierende Testunterhaltung verwenden. A bleibt auf `/nachrichten` ohne ausgewähltes Gespräch. B öffnet die konkrete Gesprächs-URL. 55 nummerierte Testnachrichten zusätzlich zu vorhandenen Nachrichten erzeugen; vorzugsweise über das im Chat bereitgestellte lokale Konsolenskript. Das Skript prüft den lokalen Origin, den Gesprächspfad, den Testtitel und die angemeldete Identität, verlangt Bestätigung, holt den Raw-CSRF-Token aus dem Cookie und sendet 55 aufeinanderfolgende POSTs mit eindeutigem Batch-Präfix. Bei Fehler sofort stoppen, Verlauf aktualisieren und gespeicherte Nachrichten prüfen; keine unkontrollierte Wiederholung. Keine direkten SQL-INSERTs, um Service und echte HTTP-Schnittstelle mitzuprüfen.
+2. B lädt die Seite vollständig neu. Bei unverändertem Nachrichtenbestand umfasst Seite 0 die letzten 50 Nachrichten; aus dem neuen Batch sind das 06–55. Ältere Nachrichten 01–05 und der bisherige Verlauf erscheinen erst nach `Ältere Nachrichten laden`. In Network Seite 0 und anschließend Seite 1 (`size=50`) mit 200 und plausiblen Pagination-Metadaten prüfen. Bei mehr als 100 Nachrichten sind weitere Seiten möglich. Jede Batch-Nachricht soll genau einmal erscheinen. Den Scrollanker am Übergang von neuer zu älterer Seite prüfen, nicht bloß die neue Gesamtzahl.
+3. A klickt auf der unselektierten Inbox `Aktualisieren` und kontrolliert den Ungelesen-Zähler (55 zusätzliche, bei vorher vollständig gelesenem Verlauf genau 55). A öffnet das Gespräch; PATCH `/api/unterhaltungen/{id}/gelesen` → 204; Badge verschwindet. Auch die älteren Seiten müssen gelesen sein, wenn B danach aktualisiert und sie lädt. Bei bereits geladenen älteren Seiten eine neue Nachricht über das UI senden und nach Erfolg prüfen, dass ältere Seiten erhalten bleiben.
+4. F12 → Gerätesymbol/Device Toolbar, z. B. 390 px Breite. `/anzeigen`, `/meine-anzeigen`, `/nachrichten` und das Gespräch prüfen: kein horizontaler Seitenüberlauf, bedienbare Filter, Texte und Senden-Button sichtbar; `Zurück zum Postfach` führt in die Liste. Nach der Prüfung Desktopmodus wiederherstellen. Kein Ersatz für echte Gerätetests.
+
+### B3 – Vorübergehender GET-Fehler
+
+- B lässt das Gespräch samt geladenem Verlauf offen. In DevTools Network Request Blocking nur `*/api/unterhaltungen/{gespraechsId}/nachrichten*` blockieren; `Aktualisieren` klicken. Die vorhandenen Nachrichten dürfen nicht verschwinden. Nach dem vorgesehenen Query-Retry soll ein verständlicher Fehler mit Möglichkeit zum erneuten Versuch erscheinen. Keine Schreiboperation durchführen. Blockierregel wieder entfernen/deaktivieren, dann `Erneut versuchen` oder `Aktualisieren`; GET 200, Verlauf verfügbar. Falls Request Blocking nicht verfügbar ist, kann temporär Offline getestet werden; TanStack Query kann offline pausieren, daher nicht zwingend sofort eine Fehlermeldung erwarten. Online wiederherstellen. Keine Container/Volumes löschen.
+
+### B4 – Gäste- und Drittbenutzerzugriff
+
+1. B in InPrivate abmelden. Gesprächs-URL öffnen: Weiterleitung zur Anmeldung. Optional direkter GET auf `/api/unterhaltungen/{id}/nachrichten` im selben Gastfenster: 401. Eine erfundene Gesprächs-ID ist kein Ersatz für die 403-Prüfung.
+2. Im selben InPrivate-Fenster ein drittes, nicht beteiligtes Testkonto C anmelden/registrieren. Kein Gespräch mit A starten. A bleibt im normalen Fenster angemeldet. In C `/nachrichten/{id}` der bestehenden A-B-Unterhaltung öffnen: kein privater Verlauf; GET `/api/unterhaltungen/{id}` → 403. Direkter GET `/api/unterhaltungen/{id}/nachrichten?page=0&size=50` → 403, keine `content`-Liste. Optional POST/PATCH mit gültigem CSRF-Header (lokales Prüfsnippet im Chat) ebenfalls 403; keine Nachricht oder Lesestatus-Änderung. Eine sicher nicht vorhandene Gesprächs-ID liefert 404 für angemeldete Benutzer. Bei aktivem Testinserat GET `/api/anzeigen/{id}` → 200; direkter Editor `/anzeigen/{id}/bearbeiten` zeigt Zugriffsschutz, aber das allein ist noch kein serverseitiger PUT-Test. Besitzer-Autorisierung ist automatisiert getestet.
+
+### B5 – Schließen und Soft Delete
+
+1. A öffnet `/meine-anzeigen`, Testanzeige `Schließen` → Dialog `Anzeige schließen`. POST `/api/anzeigen/{id}/schliessen` → 204. A findet sie unter `Geschlossen`, nicht unter `Aktiv`. C findet sie öffentlich nicht mehr und erhält beim direkten Detailabruf 403. Mit gültigem CSRF-Token liefert ein direkter Startversuch durch C `409 ADVERTISEMENT_CLOSED`; kein neues Gespräch. C meldet sich ab, B meldet sich im privaten Fenster wieder an.
+2. B öffnet die geschlossene Anzeigen-URL: Hinweis `Diese Anzeige ist geschlossen`, bestehendes `Unterhaltung öffnen`, kein neuer Kontakt. B sendet im bestehenden Gespräch eine Nachricht `Nachricht nach dem Schließen.`; A öffnet/aktualisiert dasselbe Gespräch, Nachricht sichtbar. IDs unverändert.
+3. Erst danach A → `/meine-anzeigen` → bei der Testanzeige `Löschen` → `Anzeige löschen`. DELETE `/api/anzeigen/{id}` → 204. Anzeige fehlt jetzt auch in `Alle` und `Geschlossen`. Die alte Anzeigen-URL liefert für A und B 404. Bestehende Unterhaltung bleibt über `/nachrichten/{id}` erreichbar. A sendet `Nachricht nach dem Löschen.`; B aktualisiert und sieht den Text. Der Anzeigen-Link im Gespräch darf 404 liefern; alte Nachrichten und Gesprächs-ID bleiben erhalten.
+
+### Abnahme und Abschluss
+
+- Alle Ergebnisse getrennt festhalten: Profil; Anzeige/Filter; reale Pagination/Scrollposition; Lesestatus über Seiten; mobile Darstellung; temporärer Netzwerkfehler und Wiederherstellung; Gast 401; Nichtteilnehmer 403; Schließen/409; Soft Delete/404 und weiter nutzbares Gespräch.
+- Die zuletzt bestätigten 253 Backend-Tests und die erfolgreichen automatisierten Frontend-Tests bleiben die bisherige Basis. Nach eventuellen Änderungen alle betroffenen Tests erneut ausführen; für den finalen Stand `npm test`, `npm run lint`, `npm run build` und `.\mvnw.cmd clean package` bestätigen. Keine neue Testanzahl erfinden. Solange 13.3 B offen ist, keine vollständige Browserabnahme oder öffentliche Freigabe behaupten.
+- Ein Fehlschlag ist Anlass zur gezielten Korrektur vor Deployment, nicht zum Ignorieren der Prüfung. Die gleichzeitige Kontoänderung über mehrere normale Tabs ist weiterhin ein eigener Cache-Isolationspunkt und muss vor einer öffentlichen Freigabe bewertet/abgesichert werden.
+
+### Abgenommener Ablauf 13.3 A (Referenz)
+
+Der folgende Ablauf wurde in der vorigen Runde bereitgestellt und laut Entwickler vollständig erfolgreich durchgeführt. Die Anleitung bleibt als reproduzierbare Referenz erhalten.
+
+### Vorbereitung
+
+1. Falls bereits alles läuft, keine zweite Backend-/Frontend-Instanz starten. Andernfalls Docker Desktop starten, im Projektstamm `docker compose up -d postgres` ausführen und die Datenbank starten lassen.
+2. In einem eigenen PowerShell-Fenster nach `backend` wechseln und `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"` starten. Arbeitsverzeichnis bleibt `backend`; auf `Started EdamehApplication` warten. Alternativ die vorhandene funktionierende IntelliJ-Konfiguration mit Profil `local` verwenden.
+3. In einem weiteren PowerShell-Fenster nach `frontend` wechseln und `npm run dev` ausführen. Die aktuelle Konfiguration erwartet `http://127.0.0.1:5173` und leitet `/api` an Port 8080 weiter. Keine Änderung der vorhandenen `.env.development.local` notwendig: `VITE_USE_MOCK_API=false`, `VITE_API_BASE_URL=`.
+4. In allen Fenstern exakt denselben Origin benutzen. `localhost` und `127.0.0.1` nicht während des Tests wechseln.
+5. Ein normales Edge-Fenster für Konto A und ein InPrivate-Fenster für Konto B verwenden. In Edge über `...` → `Neues InPrivate-Fenster` oder `Strg+Umschalt+N`. Zwei normale Tabs oder zwei private Fenster sind kein Ersatz für diese Trennung.
+6. Zwei unterschiedliche Testkonten verwenden, beispielsweise Anzeigenamen `Test Eins` und `Test Zwei` mit unterschiedlichen E-Mails. Vorhandene Konten über `/anmelden` anmelden; neue über `/registrieren` anlegen. Registrierungsfelder: `Anzeigename`, `E-Mail`, `Passwort`, `Passwort bestätigen`, danach `Registrieren`.
+7. In beiden Fenstern `/profil` öffnen und unterschiedliche Anzeigenamen kontrollieren. Danach in A die Seite neu laden: A muss A bleiben, obwohl B im privaten Fenster angemeldet ist. Beim Nachweis müssen keine Cookie-Werte kopiert werden.
+
+### Network beobachten
+
+- DevTools mit F12 öffnen, `Network`/`Netzwerk` wählen und `Fetch/XHR` anklicken. Den Filter bei Bedarf auf `/api` setzen.
+- DevTools vor der zu prüfenden Aktion öffnen. Jede Zeile stellt einen Request dar. Auf die Zeile klicken, unter `Headers` Methode/URL/Status und unter `Response` den Antwortinhalt prüfen. Ein leerer Response-Body ist bei den unten genannten Endpoints ausdrücklich korrekt.
+- `GET /api/benutzer/ich` kann vor einer Anmeldung erwartungsgemäß 401 liefern. Das ist getrennt von einem Fehler nach erfolgreicher Anmeldung zu beurteilen.
+- Bei einem Fehler Schritt, Fenster/Konto, Request-Methode, URL, Status und Response erfassen. Passwörter und Cookie-/Token-Werte nicht mitsenden. Nach unklarem Versandfehler zuerst den Verlauf aktualisieren; ein POST wird nicht automatisch wiederholt und könnte bereits gespeichert worden sein.
+
+### Ablauf A: Anzeige und erster Kontakt
+
+1. Konto A öffnet `/anzeigen/neu` (`Anzeige aufgeben`).
+2. Eine klar erkennbare Testanzeige erstellen: Titel `E2E-Test – Nachrichten`, Kategorie `Backend`, Beschreibung `Diese Anzeige dient nur dem Test von Nachrichten und Lesestatus.`, Projektstand `Idee / Planung`, Technologie `Java`, Arbeitsweise nur `Remote`. Projektlink kann leer bleiben; ein Standort ist bei ausschließlich Remote nicht erforderlich.
+3. `Anzeige veröffentlichen` klicken und die URL der Anzeigendetails kopieren. Die Anzeige unter `Meine Anzeigen` kontrollieren; sie gehört nicht in die öffentliche Anzeigenliste von A.
+4. A öffnet `/nachrichten` **ohne Gesprächs-ID** und lässt diese Liste geöffnet. So ist der Ungelesen-Zähler vor dem Lesen sichtbar.
+5. B öffnet die kopierte Anzeigen-URL im InPrivate-Fenster. `Nachricht senden` klicken. Im Dialog `Deine Nachricht` den Text `Hallo Test Eins, das ist Nachricht 1.` eintragen und `Senden` klicken.
+6. B wird in das neue Gespräch unter `/nachrichten/{id}` geführt. Die eigene erste Nachricht muss genau einmal erscheinen. Die Gesprächs-URL für die weiteren Prüfungen aufbewahren. Die Gesprächs-ID und die Anzeigen-ID müssen nicht gleich sein.
+
+### Ablauf B: Eingang, Lesestatus und Antwort
+
+1. A bleibt auf `/nachrichten` ohne ausgewähltes Gespräch und klickt `Aktualisieren`. Das Gespräch mit B muss mit einer ungelesenen Nachricht erscheinen.
+2. A klickt auf dieses Gespräch. Die Nachricht wird geladen; der Client markiert eingegangene ungelesene Nachrichten per PATCH und lädt Inbox/Verlauf erneut. Der Ungelesen-Zähler verschwindet. Ein eigenes sichtbares Badge mit der Ziffer 0 ist nicht erforderlich.
+3. B klickt im Gespräch `Aktualisieren`. Unter seiner eigenen ersten Nachricht muss jetzt `Gelesen` stehen. Ohne diesen Abruf muss die Änderung nicht sichtbar werden.
+4. A schreibt im Feld mit dem Platzhalter `Schreib eine Nachricht …` den Text `Hallo Test Zwei, deine Nachricht ist angekommen.` und klickt `Senden`.
+5. B klickt `Aktualisieren`. Die Antwort muss genau einmal erscheinen; die geöffneten Nachrichten werden als gelesen verarbeitet.
+6. A klickt danach ebenfalls `Aktualisieren`. Unter A's Antwort muss `Gelesen` stehen.
+7. B geht zur gleichen Anzeigen-URL zurück und benutzt `Unterhaltung öffnen`. Es muss dieselbe Gesprächs-ID geöffnet werden. Kein zweites Gespräch und keine zusätzliche Kopie der ersten Nachricht dürfen entstehen. Dieser UI-Test prüft den direkten Wiederöffnungsfluss; der HTTP-200-Wiederverwendungspfad des Start-Endpunkts ist davon getrennt und bereits durch automatisierte Tests abgedeckt.
+8. Beide Fenster einmal mit F5 neu laden und das Gespräch wieder öffnen. Identität und bisherige Nachrichten müssen erhalten bleiben. Das bloße Wechseln zwischen Fenstern ersetzt `Aktualisieren` nicht.
+
+### Ablauf C: Abmeldung und erneute Anmeldung
+
+1. Die Gesprächs-URL aufbewahren. B öffnet oben das Benutzermenü (Avatar) und klickt `Abmelden`; in schmaler Ansicht über `Menü` → `Abmelden`.
+2. B ruft die aufbewahrte Gesprächs-URL erneut auf. Erwartet: Anmeldung statt privater Gesprächsansicht.
+3. A lädt im normalen Fenster `/profil` neu. A muss weiterhin angemeldet sein; B's Abmeldung darf A's unabhängige Session nicht beenden.
+4. B meldet sich mit demselben Konto erneut an. Danach dieselbe Gesprächs-URL öffnen und `Nachricht nach erneuter Anmeldung.` senden. A öffnet wieder die aufbewahrte Gesprächs-URL und klickt dort `Aktualisieren`, um diese Nachricht abzurufen. Damit wird eine Schreiboperation nach Session-/CSRF-Erneuerung praktisch geprüft.
+
+### Erwartete API-Ergebnisse
+
+| Aktion | Request | Erwartung |
+|---|---|---|
+| Token initialisieren | `GET /api/csrf` | 200 |
+| Neues Gespräch samt erster Nachricht | `POST /api/anzeigen/{anzeigeId}/unterhaltungen` | 201, JSON mit `id` und `anzeigeId` |
+| Zugriff auf bestehendes Gespräch | `GET /api/unterhaltungen/{id}` | 200, leerer Body |
+| Inbox laden | `GET /api/unterhaltungen` | 200, JSON-Liste |
+| Aktuelle Nachrichtenseite | `GET /api/unterhaltungen/{id}/nachrichten?page=0&size=50` | 200, Seiten-DTO |
+| Gelesen markieren | `PATCH /api/unterhaltungen/{id}/gelesen` | 204, leerer Body |
+| Weitere Nachricht senden | `POST /api/unterhaltungen/{id}/nachrichten` | 201, leerer Body |
+| Abmelden | `POST /api/abmeldung` | 204, leerer Body |
+
+Nur bei tatsächlich ungelesenen empfangenen Nachrichten ist beim Öffnen ein PATCH zu erwarten. Das Backend markiert die gesamte Unterhaltung, nicht nur die gerade sichtbare Seite. Die UI hat kein Polling und keinen WebSocket.
+
+### Arbeitsweise für weitere Schritte
+
+- Antworten auf Persisch. Neue Backend-Klassen und ihre Verantwortlichkeiten nach dem jeweiligen Codeabschnitt ausführlich und verständlich erklären.
+- Bei Frontend-Änderungen kurze Erklärung; am Ende vollständigen Inhalt jeder geänderten Datei direkt im Chat bereitstellen. Keine bloßen Ausschnitte oder ausschließlich Download-Dateien für Anwendungscode.
+- Für manuelle Aufgaben konkrete Reihenfolge, Ort/Fenster, Namen der Felder/Buttons, Beispieldaten und erwartetes Ergebnis nennen. Erforderliche Vorbereitung und Fehlerbericht ebenfalls erklären.
+- Nach jedem abgeschlossenen Abschnitt vollständige aktuelle Fassungen von API Contract und Project Context bereitstellen. Bestätigte, nur statisch geprüfte und noch offene Ergebnisse auseinanderhalten.
 
 ---
 
 ## Nächster Schritt
 
-1. Integration 13.2 implementieren und lokal abnehmen: sieben neue UI-/Cache-Tests plus alle bestehenden Tests, ESLint, TypeScript/Vite-Build und realer Nachrichtenfluss mit zwei Konten. Danach committen.
-2. Integration 13.3: End-to-End-Abnahme aller realen MVP-Workflows (Registrierung, Anmeldung, Profil, Anzeigen erstellen/bearbeiten/schließen/löschen, Gespräch starten/wiederverwenden, Versand/Lesestatus, Pagination, Zugriffsschutz, Session-/CSRF-Fehler). Restliche Vertragsabweichungen, mobile/desktop Darstellung und Cache-Isolation bei Kontowechseln prüfen.
-3. Deployment/MVP vorbereiten: HTTPS, Proxy-Vertrauensgrenze, Request-Body-Limit und zusätzliche Edge-Rate-Limits, DB-Sicherheit/Backups, Monitoring, Passwortpolitik, aktuelle Dependency-/Security-Abnahme und Lasttests. Erst nach Freigabe öffentlich bereitstellen.
+1. **Jetzt:** 13.3 B nach der konkreten Anleitung oben durchführen und Abnahmeergebnisse melden. Gefundene Fehler gezielt reproduzieren und beheben.
+2. Für den geprüften Stand Backend-Package, Frontend-Tests, Lint und Production-Build bestätigen, soweit nach den letzten Änderungen noch nicht erfolgt.
+3. Nach bestätigter 13.3 B: Dokumentationsabschluss (insbesondere `frontend/README.md`, User Flows, Domänenmodell und Datenbankentwurf) und finalen lokalen Stand sichern. Keine neue Funktion ohne Grund hinzufügen.
+4. Danach Deployment/MVP vorbereiten: HTTPS, Proxy-Vertrauensgrenze, Request-Body-Limit und Edge-Rate-Limits, DB-Sicherheit/Backups, Monitoring, Passwortpolitik, aktuelle Dependency-/Security-Abnahme, Cache-Isolation bei Kontowechsel und Lasttests. Erst nach Freigabeprüfung öffentlich bereitstellen.
 
 ---
 
@@ -244,9 +353,9 @@ Frontend-Backend-Integration, Teil 13.2: Nachrichten-Pagination, Lesestatus und 
 - 13.1: CSRF-Cookie-Lesen setzt Same-Origin voraus. Ein gleichzeitiger Kontowechsel in mehreren Tabs bleibt ein gesondertes Sicherheits-/Cache-Thema; unterschiedliche Testkonten in separaten Browserprofilen verwenden.
 
 - Leere Unterhaltungen sind fachlich nicht zulässig. Die Regel ist auf Anwendungsebene umgesetzt; drei tatsächlich leere Testfixture-Pfade wurden in 12.4 korrigiert. Direkte SQL-Schreibzugriffe können die Regel weiterhin umgehen; kein Deferred-Trigger in V9.
-- Reihenfolge der Nachrichtenseiten ist festgelegt. Die UI für ältere Seiten ist Ziel von 13.2 und noch lokal abzunehmen; Cursor-Pagination bleibt eine spätere Option (Offset-Pagination kann bei neuen Nachrichten Seiten verschieben).
+- Reihenfolge der Nachrichtenseiten ist festgelegt. Die UI für ältere Seiten ist in 13.2 implementiert und automatisiert getestet; reale Pagination und Scrollposition sind noch abzunehmen; Cursor-Pagination bleibt eine spätere Option (Offset-Pagination kann bei neuen Nachrichten Seiten verschieben).
 - Die reguläre Send-Anfrage ist nicht idempotent; keine automatische Wiederholung ohne gesondertes Konzept zur Deduplizierung.
-- Authentifizierung mit realem Backend wurde vom Entwickler bestätigt; Nachrichtenintegration und Lesestatus-Synchronisation werden in 13.2 implementiert und müssen real abgenommen werden. Der PATCH markiert im MVP die ganze Unterhaltung, einschließlich nicht geladener Seiten und eventuell zwischen GET und PATCH eingegangener Nachrichten. Ein Lesewasserzeichen für tatsächlich gesehene Nachrichten bleibt eine spätere Erweiterung. 13.2 verwendet die geladenen Nachrichten und den Ungelesen-Zähler im Postfach, merkt sich den zuletzt versuchten Lesestatus-Snapshot und invalidiert nach Erfolg beide Caches. Keine automatische Wiederholung desselben fehlgeschlagenen Snapshots.
+- Authentifizierung mit realem Backend sowie Nachrichtenfluss und sichtbare Lesestatus-Synchronisation im Zwei-Konten-Grundfluss 13.3 A wurden vom Entwickler bestätigt; reale Mehrseiten- und weitere End-to-End-Prüfungen folgen in 13.3 B. Der PATCH markiert im MVP die ganze Unterhaltung, einschließlich nicht geladener Seiten und eventuell zwischen GET und PATCH eingegangener Nachrichten. Ein Lesewasserzeichen für tatsächlich gesehene Nachrichten bleibt eine spätere Erweiterung. 13.2 verwendet die geladenen Nachrichten und den Ungelesen-Zähler im Postfach, merkt sich den zuletzt versuchten Lesestatus-Snapshot und invalidiert nach Erfolg beide Caches. Keine automatische Wiederholung desselben fehlgeschlagenen Snapshots.
 - Review 12.1: Bytegrenze für BCrypt und Laufzeit-Härtung sind implementiert und getestet. Die Mindestlänge 8 bleibt vorerst bestehen; stärkere Passwortpolitik (insbesondere ohne MFA), kompromittierte Passwörter und eine spätere Migration auf Argon2id vor Veröffentlichung bewerten. Legacy-Konten mit früher akzeptierten Passwörtern über 72 Bytes wären vor einer Umstellung gesondert zu behandeln.
 - Die Registrierung liefert weiterhin 409 für bekannte E-Mails; vollständiger Schutz vor Kontoenumeration ist damit nicht erreicht. Review 12.3 hat Limiter und Produktionskonfiguration implementiert; reale Deployment-Abnahme bleibt offen.
 - Andere fachliche Dokumente (`domaenenmodell.md`, `datenbankentwurf.md`, `frontend-vorgaben.md`, `user-flows.md`) auf Übereinstimmung mit der Regel „Unterhaltung mit erster Nachricht“ prüfen; in diesem Aktualisierungsschritt wurden nur API Contract und Project Context bearbeitet.
@@ -263,6 +372,22 @@ Frontend-Backend-Integration, Teil 13.2: Nachrichten-Pagination, Lesestatus und 
 ---
 
 ## Änderungsprotokoll
+
+### 2026-12-14 – 13.3 A bestätigt; Beginn der abschließenden End-to-End-Abnahme 13.3 B
+
+- Entwickler bestätigt den vollständigen realen Zwei-Konten-Flow als erfolgreich. Keine neue eigene Ausführung oder neue Testberichte; Grundlage bleibt das zuletzt bereitgestellte Archiv und die aktuelle Rückmeldung.
+- Konkrete Prüfanleitung für Profil/Anzeige/Filter, Mehrseiten-Pagination, Scrollposition, Lesestatus, mobile Ansicht, Netzwerkfehler, Gast und Drittbenutzer sowie Schließen und Soft Delete ergänzt.
+- Keine Anwendungscode-, API-, Dependency- oder DB-Schema-Änderungen. 13.3 B und öffentliche Freigabe noch offen.
+
+### 2026-12-14 – 13.2 im aktuellen Archiv geprüft, Tests bestätigt; Beginn Browserabnahme 13.3 A
+
+- Neue Quellcodebasis `Edameh Projekt(20261214-162804).zip` gelesen. CSRF-Korrektur sowie vollständiger 13.2-Code vorhanden; keine Anwendungsklassen verändert.
+- 253 erfolgreiche Backend-Tests aus 35 Surefire-Berichten gezählt; Vitest-Ergebniscache zeigt sieben Testdateien ohne Fehlschlag. Keine neue eigene Testausführung. Entwickler bestätigt alle Tests als erfolgreich.
+- Auth-/Session-/CSRF- und Nachrichtenpfade zwischen Backend, Frontend und Vertrag statisch abgeglichen. In diesem Umfang keine neue blockierende Vertragsabweichung festgestellt.
+- Entwickler erklärt ausdrücklich, den Zwei-Konten-Test im Browser noch nicht durchgeführt zu haben. Daher reale Abnahme nicht als erfolgreich dokumentiert.
+- Präzise Anleitung für normale/private Session, Testanzeige, erste Nachricht, Ungelesen-Zähler, Antworten, manuelles Aktualisieren, Wiederöffnung, Reload und Logout/Login bereitgestellt. Reale Pagination und weitere MVP-Fälle folgen in 13.3 B.
+- Neue Arbeitspräferenzen festgehalten: vollständige Frontend-Dateien im Chat, knappe Frontend-Erklärung und konkrete manuelle Testschritte.
+- API-Formate, Backend, Datenbankschema und Dependencies unverändert; vollständige Fassungen beider Fortschrittsdokumente aktualisiert.
 
 ### 2026-12-14 – Backend-Review 12.4 und Auth-Integration 13.1 abgenommen; Beginn 13.2
 
