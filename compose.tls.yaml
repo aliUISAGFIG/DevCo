@@ -1,0 +1,77 @@
+name: edameh-tls
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: edameh_tls
+      POSTGRES_USER: edameh_tls
+      POSTGRES_PASSWORD: ${TLS_DB_PASSWORD:?TLS_DB_PASSWORD fehlt}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U edameh_tls -d edameh_tls"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  backend:
+    build:
+      context: ./backend
+    image: edameh-backend:tls
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,docker-tls
+      EDAMEH_DB_URL: jdbc:postgresql://postgres:5432/edameh_tls
+      EDAMEH_DB_USERNAME: edameh_tls
+      EDAMEH_DB_PASSWORD: ${TLS_DB_PASSWORD:?TLS_DB_PASSWORD fehlt}
+      EDAMEH_CORS_ALLOWED_ORIGINS: ""
+
+      # Nur im lokalen TLS-Test: IP-Pruefung ohne Cookie- oder Body-Logging.
+      SPRING_APPLICATION_JSON: >-
+        {"server":{"tomcat":{"accesslog":{"enabled":true,"request-attributes-enabled":true,"buffered":false,"directory":"/tmp/edameh-access","pattern":"%a %m %U %s"}}}}
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - web
+      - database
+
+  frontend:
+    build:
+      context: ./frontend
+      target: tls-runtime
+    image: edameh-frontend:tls
+    environment:
+      EDAMEH_SITE_ADDRESS: edameh.localhost:8443
+      EDAMEH_PUBLIC_PORT: "8443"
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      web:
+        ipv4_address: 172.30.82.2
+
+networks:
+  web:
+    ipam:
+      config:
+        - subnet: 172.30.82.0/24
+          gateway: 172.30.82.1
+          ip_range: 172.30.82.128/25
+
+  database:
+    internal: true
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

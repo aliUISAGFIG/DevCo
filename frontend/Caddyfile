@@ -1,0 +1,40 @@
+{
+    admin off
+    skip_install_trust
+}
+
+{$EDAMEH_SITE_ADDRESS} {
+    root * /srv
+
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+    }
+
+    handle /api/* {
+        request_body {
+            max_size 64KiB
+        }
+
+        reverse_proxy backend:8080 {
+            header_up -Forwarded
+            header_up -X-Forwarded-By
+            header_up X-Forwarded-Port {$EDAMEH_PUBLIC_PORT}
+        }
+    }
+
+    handle /api {
+        respond 404
+    }
+
+    handle /assets/* {
+        file_server
+    }
+
+    handle {
+        header Cache-Control "no-store"
+        try_files {path} /index.html
+        file_server
+    }
+}

@@ -9,9 +9,22 @@ COPY index.html tsconfig.json vite.config.ts ./
 COPY src/ src/
 COPY public/ public/
 
-# Verwendet ausschliesslich die echte Same-Origin-API.
 RUN VITE_USE_MOCK_API=false VITE_API_BASE_URL= npm run build \
     && rm -f dist/mockServiceWorker.js
+
+FROM caddy:2.11.9-alpine AS tls-runtime
+
+RUN addgroup -S -g 10002 edameh \
+    && adduser -S -D -H -u 10002 -G edameh edameh \
+    && chown -R 10002:10002 /data /config
+
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /workspace/dist/ /srv/
+
+USER 10002:10002
+
+EXPOSE 8443
+
 
 FROM ghcr.io/nginx/nginx-unprivileged:stable-alpine AS runtime
 

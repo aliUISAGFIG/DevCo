@@ -2,9 +2,9 @@
 
 ## Aktueller Stand
 
-Stand: 2026-12-14, Integration 13.2 und reale Browserabnahme 13.3 A vom Entwickler bestätigt; Beginn der abschließenden End-to-End-Abnahme 13.3 B.
+Stand: 2026-12-15. Docker-Smoke-Test 14.1 vom Entwickler als erfolgreich gemeldet; Beginn 14.2 A (lokaler HTTPS- und Proxy-Sicherheitstest). Die einzelnen Abnahmefälle 13.3 B sind weiterhin nicht ausdrücklich bestätigt.
 
-- Aktuelle, direkt gelesene Quellcodebasis: `Edameh Projekt(20261214-162804).zip`. Die Korrektur des CSRF-Clients und die Nachrichten-Pagination aus 13.2 sind in diesem Archiv enthalten.
+- Aktuelle, direkt gelesene Quellcodebasis: `Edameh Projekt (2)(1).zip`. Enthält die Infrastrukturdateien aus 14.1. Die früheren Testergebniszahlen stammen aus `Edameh Projekt(20261214-162804).zip`, nicht aus einem neuen Testlauf. Die vollständige zuletzt gelieferte Dokumentation 14.1 wurde als Basis weitergeführt, weil das neue ZIP noch die Dokumentation 13.3 B enthält.
 - Die 35 mitgelieferten Surefire-XML-Berichte enthalten **253 Backend-Tests, 0 Failures, 0 Errors, 0 Skipped**. Die Zahlen wurden aus den Berichten summiert; in dieser Review-Runde wurde Maven nicht erneut ausgeführt.
 - Der mitgelieferte Vitest-Ergebniscache (Version 5.0.2) führt sieben Testdateien mit `failed: false`, einschließlich `api-client.test.ts` und `nachrichten-pagination.test.tsx`. Er belegt keine genaue Anzahl einzelner Testfälle und ersetzt keinen neuen Testlauf. Der Entwickler bestätigt zusätzlich, dass alle Tests erfolgreich waren. Ein neuer Lint-/Build-Lauf wurde in dieser Runde nicht durchgeführt; die jüngste Rückmeldung nennt ausdrücklich Tests.
 - Spring Boot 4.1.3, Java 25; Hibernate 7.4.18.Final und Tomcat 11.0.29 sind im POM eingetragen. Flyway V1–V9, expliziter CORS-Bean, leere Basis-Allowlist, Exposed Header `Retry-After`, V9 und Test-Fixture-Helfer sind vorhanden. Diese Bestandsaufnahme ist keine neue Dependency-/CVE- oder Produktionsprüfung.
@@ -12,9 +12,12 @@ Stand: 2026-12-14, Integration 13.2 und reale Browserabnahme 13.3 A vom Entwickl
 - Integration 13.2: Infinite Query mit 50 Nachrichten pro Seite, Voranstellen älterer Seiten, ID-Deduplizierung, Scrollanker, erneuter Abruf von Inbox und Verlauf nach PATCH/POST sowie Fehlerbehandlung mit vorhandenen Daten sind implementiert. Die sieben neuen Nachrichten-Regressionsfälle sind im Quellcode vorhanden; erfolgreiche lokale Tests sind bestätigt.
 - Statischer Integrationsreview: In den geprüften Auth-/CSRF-, Gesprächsstart-, Versand-, Lesestatus- und Pagination-Pfaden wurde keine neue blockierende Vertragsabweichung gefunden. Das ist keine Aussage über Fehlerfreiheit des gesamten Projekts. Es wurde kein Anwendungscode verändert.
 - **Die reale Prüfung 13.3 A mit zwei unabhängigen Browser-Sessions wurde vom Entwickler vollständig als erfolgreich bestätigt.** Nachrichtenfluss, Ungelesen-Zähler, sichtbarer Lesestatus nach manueller Aktualisierung, Wiederöffnung, Persistenz nach Reload und erneuter Versand nach Ab-/Anmeldung sind damit laut Rückmeldung abgenommen. Die übrigen Browserfälle, insbesondere Mehrseiten-Pagination und Scrollposition, sind noch offen (13.3 B). Keine eigene Browserausführung oder neue Testberichte in dieser Runde.
-- Keine neue Dependency, kein Backend-Endpoint und keine Migration in dieser Runde. Kein Polling/WebSocket und keine öffentliche Produktionsfreigabe.
+- Schritt 14.1 ist in der aktuellen Quellcodebasis implementiert; der Entwickler meldet den lokalen Ablauf als erfolgreich. `compose.smoke.yaml`, beide Dockerfiles, beide Dockerignore-Dateien und `frontend/nginx.conf` sind vorhanden. `.env.smoke` war im ZIP noch leer; die nachträgliche lokale Korrektur und der erfolgreiche Start wurden gemeldet. Keine aktuellen Secrets oder eigenen Laufzeitnachweise übernommen.
+- Die bisherigen 253 Backend-Testergebnisse in 35 XML-Dateien bleiben der zuletzt unabhängig gelesene vollständige Bericht. Kein neuer Maven-, npm- oder Docker-Build in dieser Runde.
+- 14.2 A: neue lokale TLS-Konfiguration als Vorschlag, YAML und eingebettetes SPRING_APPLICATION_JSON geparst, Netz-/IP-Konsistenz, Portbindung, Profile und Build-Target statisch geprüft. Docker Engine und Caddy-Binary stehen in der Prüfumgebung nicht zur Verfügung. Docker-Build, Caddy-Konfigurationsvalidierung, TLS-Zertifikat und Browser-Abnahme stehen noch aus.
+- Keine neue Anwendungsdependency, kein Java-/TypeScript-Anwendungscode, kein Backend-Endpoint und keine Migration in 14.1. Kein Polling/WebSocket und keine öffentliche Produktionsfreigabe.
 
-Dokumentationsbasis: das oben genannte aktuelle Archiv, die vollständigen zuletzt gelieferten Dokumente aus 13.3 A, seine gespeicherten Testberichte und die aktuelle Entwicklerbestätigung. Lokale Änderungen nach der letzten Übermittlung sind nicht unabhängig geprüft. Tests, statischer Review und reale Browserabnahme werden getrennt dokumentiert. Keine Secrets aus lokalen Konfigurationen in die Dokumentation übernommen.
+Dokumentationsbasis: aktuelles Archiv, vollständige Dokumente aus 14.1, frühere gespeicherte Testberichte und aktuelle Entwicklerbestätigung. Lokale Änderungen nach der letzten Übermittlung sind nicht unabhängig geprüft. Tests, statischer Review und reale Browserabnahme werden getrennt dokumentiert. Keine Secrets aus lokalen Konfigurationen in die Dokumentation übernommen.
 
 ---
 
@@ -32,6 +35,10 @@ Dokumentationsbasis: das oben genannte aktuelle Archiv, die vollständigen zulet
 - API-Stil: REST
 - Package-Struktur: Package by Feature
 - Lokale Datenbank: Docker Compose
+- Schritt 14.1 (implementiert, Erfolg laut Entwickler): getrennte Docker-Multi-Stage-Builds; Java-25-JDK mit Maven Wrapper baut das JAR, Java-25-JRE führt es ohne Root aus. Node 24 baut das React-Frontend anhand des Lockfiles, unprivilegiertes Nginx liefert die statischen Dateien aus und leitet `/api/` unverändert weiter. Lokale HTTP-Smoke-Umgebung `edameh-smoke` mit separatem PostgreSQL-17-Volume, keine veröffentlichten Backend-/Datenbankports. Ausschließlich `127.0.0.1:8088:8088` veröffentlicht; Docker Engine >= 28 vorausgesetzt. Produktionsprofil nur per Compose für den lokalen HTTP-Test überschreiben (`SERVER_ADDRESS=0.0.0.0`, `SERVER_SERVLET_SESSION_COOKIE_SECURE=false`, `SERVER_FORWARD_HEADERS_STRATEGY=none`); öffentliche Produktionskonfiguration bleibt unverändert. Forwarded-Header werden im lokalen Proxy entfernt; echtes Client-IP-Handling und TLS folgen separat.
+- Schritt 14.2 A (vorgeschlagen): separate TLS-Runtime `tls-runtime` im bestehenden Frontend-Dockerfile, Caddy 2.11.9 Alpine als statischer SPA-Server und einziger TLS-/API-Reverse-Proxy. Der letzte Nginx-Stage `runtime` bleibt Standard für `compose.smoke.yaml`; bestehende Smoke-/Entwicklungsdaten bleiben unangetastet. Caddy nutzt UID/GID 10002 und eigene persistente Volumes `/data` und `/config`. Lokales Compose-Projekt `edameh-tls`, ausschließlich `127.0.0.1:8443:8443`; Domain `edameh.localhost`, interne CA nur für lokalen Test. Keine öffentliche CA-/DNS-/ACME-Abnahme in A.
+- `prod,docker-tls` erhält Secure-Cookies und native Forwarded-Verarbeitung; Zusatzprofil bindet Backend an `0.0.0.0` und vertraut nur `172.30.82.2/32` (feste Caddy-IP im Netz `172.30.82.0/24`). Die IP und Subnetz müssen zusammenpassen und dürfen nicht mit anderen Netzen kollidieren. Caddy setzt X-Forwarded-For/Proto/Host aus tatsächlicher Verbindung, verwirft eingehende untrusted Werte, entfernt Forwarded/X-Forwarded-By und überschreibt X-Forwarded-Port mit 8443 (öffentlich später 443). Kein CDN oder vorgelagerter Proxy ohne neue Vertrauensprüfung. Backend und DB ohne Host-Port. Nur lokale Diagnose des Tomcat-Accesslogs ohne Query, Cookie, Body oder Token; vor öffentlichem Betrieb entfernen/Datenschutz und Aufbewahrung festlegen.
+- Caddyfile: API-Pfad ohne Umschreibung, Request-Body-Limit 64 KiB, exakte API-Wurzel und fehlende Assets liefern 404, SPA-Fallback mit no-store; Admin-API abgeschaltet. Der lokale Test nutzt separate DB-Zugangsdaten aus ignorierter `.env.tls`. Noch keine getrennten DB-Rollen oder produktive Secrets; keine echten Nutzerdaten. Öffentliche Freigabe erfordert DNS/ACME, HTTP-Weiterleitung, Firewall und weitere Release-Gates.
 - Integrationstests: MockMvc mit Testcontainers/PostgreSQL 17, `@ActiveProfiles("test")` über `de.edameh.auth.AbstractPostgresIntegrationTest` und `@DynamicPropertySource`; keine Verwendung der Entwicklungsdatenbank für die migrierten Tests
 
 - Neue Unterhaltungen und ihre erste Nachricht werden atomar gespeichert; V7 bereinigt alte leere Unterhaltungen. Die Mindestanzahl von Nachrichten wird auf Service-Ebene durchgesetzt.
@@ -221,6 +228,40 @@ Das API-Feld für Anzeigen heißt `arbeitsweisen`.
 
 ## Aktueller Arbeitsschritt
 
+Schritt 14.2 A – Lokale HTTPS-Abnahme und Reverse-Proxy-Vertrauensgrenze (vorgeschlagen, Ausführung ausstehend).
+
+### Dateien und lokaler Ablauf 14.2 A
+
+- Neue `backend/src/main/resources/application-docker-tls.properties`: `server.address=0.0.0.0` und `server.tomcat.remoteip.internal-proxies=172.30.82.2/32`; ursprüngliches `application-prod.properties` unverändert lassen. Keine Java-/TS-Klasse oder Migration ändern.
+- Bestehendes `frontend/Dockerfile` vollständig um den Caddy-Stage `tls-runtime` vor dem unveränderten Nginx-Stage erweitern. Neue `frontend/Caddyfile` mit `admin off`, `skip_install_trust`, `{$EDAMEH_SITE_ADDRESS}`, API-Proxy zu `backend:8080`, explizitem `X-Forwarded-Port {$EDAMEH_PUBLIC_PORT}`, Header-Bereinigung, 64-KiB-Limit, Asset-/SPA-Routing. `compose.tls.yaml` mit eigenem `edameh-tls_postgres_data`, Caddy-Volumes, `prod,docker-tls`, Subnetz und Loopback-Port. Keine Änderungen an `compose.yaml`, `compose.smoke.yaml`, bestehenden DB-Volumes oder Nginx-Konfiguration.
+- `.env.tls` lokal erzeugen, falls nicht vorhanden oder leer UND noch kein TLS-DB-Volume existiert. Passwort nicht ändern, wenn Volume besteht. Git-Ignore prüfen; nicht in Git, Chat oder Docker-Build übernehmen.
+- Im Projektstamm PowerShell-Funktion `tls { docker compose -p edameh-tls --env-file .env.tls -f compose.tls.yaml @args }`; `tls config --quiet`, `tls up --build -d --wait --wait-timeout 180`, `tls ps`, `tls exec frontend caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`. `--wait` bestätigt hier nicht die API-Bereitschaft; GET separat prüfen. Bei Fehlern Logs von frontend/backend/postgres lesen, kein Volume löschen.
+- Caddy-Root-Zertifikat nur aus dem eigenen lokalen Container per `tls cp frontend:/data/caddy/pki/authorities/local/root.crt` in TEMP kopieren. Mit `curl.exe --noproxy "*" --resolve edameh.localhost:8443:127.0.0.1 --cacert ...` HTTPS-Vertrauen prüfen; kein `-k`. Für Browserabnahme optional nur dieses lokale Root im CurrentUser-Root-Store importieren, exakten Fingerabdruck notieren und nach dem Test wieder entfernen. Nie die Root-Private-Key-Datei kopieren, nie lokale CA öffentlich verwenden. Keine Zertifikatswarnungen übergehen.
+- GET `/api/kategorien` 200 JSON, GET `/api/benutzer/ich` 401 für Gast, direkte React-Route 200 HTML, fehlendes Asset 404. Registrieren, Logout, Login, Anzeige erstellen und ggf. Zwei-Konten-Nachricht auf `https://edameh.localhost:8443`. DevTools: JSESSIONID Secure+HttpOnly+SameSite=Lax; XSRF-TOKEN Secure, lesbar, SameSite=Lax. Keine Cross-Origin-Freigabe. POST ohne CSRF 403, regulärer POST Erfolg.
+- Manipulierten `X-Forwarded-For: 203.0.113.99`, `X-Forwarded-Proto: http`, `X-Forwarded-Port: 1234` an lokalen GET senden. Tomcat-Accesslog `/tmp/edameh-access/*.log` muss die tatsächlich von Caddy beobachtete Adresse (bei Docker Desktop ggf. NAT-/Gateway-IP), nicht die gefälschte IP und möglichst nicht die Caddy-Adresse zeigen. Dies ist ein lokaler Test, keine Garantie der öffentlichen Client-IP-Erfassung. Keine IP-Logs öffentlich ohne Datenschutzprüfung. `tls exec frontend id` und `tls exec backend id` unprivilegiert. `tls down` ohne `-v` nach Abnahme; lokalen Root aus Windows-Trust-Store entfernen. Kein öffentliches HTTP in 14.2 A; Redirect mit realer Domain in B testen.
+
+### Abgenommene Referenz 14.1
+
+Schritt 14.1 – Dockerisierung und lokaler Deployment-Test (Erfolg laut Entwickler; keine unabhängige Neuausführung).
+
+### Ziel und Dateien
+
+- Nur neue Infrastrukturdateien: `backend/Dockerfile`, `backend/.dockerignore`, `frontend/Dockerfile`, `frontend/.dockerignore`, `frontend/nginx.conf`, `compose.smoke.yaml` und ignorierte `.env.smoke` mit ausschließlich lokalen, neu erzeugten DB-Zugangsdaten. `compose.yaml`, `.env`, `application-prod.properties`, vorhandene Java-/TypeScript-Dateien und Migrationen unverändert lassen.
+- Backend-Image `edameh-backend:smoke`: `eclipse-temurin:25-jdk-noble` baut mit Maven Wrapper (`-DskipTests package`, BuildKit-Maven-Cache; Integrationstests vorher auf dem Host), `eclipse-temurin:25-jre-noble` startet `/app/app.jar` als UID/GID 10001. `backend/config/`, lokale Konfigurationen, `.env*`, `target/` u. a. aus dem Build-Kontext ausschließen. Keine Secrets per Build-ARG oder im JAR.
+- Frontend-Image `edameh-frontend:smoke`: `node:24-bookworm-slim`, `npm ci --include=dev`, explizit reale Same-Origin-API (`VITE_USE_MOCK_API=false`, `VITE_API_BASE_URL=`), `npm run build`, Mock-Service-Worker aus `dist/` entfernen. Nur `dist/` und Nginx-Konfiguration in `ghcr.io/nginx/nginx-unprivileged:stable-alpine`. Keine Host-`node_modules`, keine `.env` im Build. Nginx hört auf 8088, leitet `/api/` ohne Pfadumschreibung an `http://backend:8080` weiter, erhält den Host einschließlich Port, entfernt Forwarded-Header, begrenzt Request-Body auf 64 KiB, liefert React-Routen per `index.html`-Fallback und unbekannte Assets/API-Wurzel nicht als React-HTML aus.
+- `compose.smoke.yaml` hat Projektname `edameh-smoke`, Dienste `postgres`, `backend`, `frontend`, Volume `edameh-smoke_postgres_data`, separates internes DB-Netz und Web-Netz. Nur Nginx veröffentlicht `127.0.0.1:8088:8088`, PostgreSQL und Backend haben keine Host-Portfreigabe. Docker Engine >= 28 verwenden. PostgreSQL-Healthcheck per `pg_isready` mit TCP; Backend startet danach. Frontend-Healthcheck über GET `/api/kategorien` durch Nginx, nicht HEAD. Der Backend-Container nutzt das Profil `prod` mit den ausschließlich lokalen Compose-Overrides für Bind-Adresse, unsichere HTTP-Cookies und deaktivierte Forwarded-Verarbeitung. Rate-Limiter bleibt aktiv; alle lokalen Clients teilen die Proxy-IP. Kein öffentlicher Betrieb, kein TLS. Browser-URL `http://localhost:8088` (anderer Host als `127.0.0.1:5173`, Cookies sind nicht portgebunden).
+- `.env.smoke` nur einmal anlegen, mit `SMOKE_DB_NAME=edameh_smoke`, `SMOKE_DB_USER=edameh_smoke` und einem lokal erzeugten Zufallswert für `SMOKE_DB_PASSWORD`; ignoriert halten, nicht senden oder committen. Bei bestehendem Volume Passwort nicht beiläufig neu erzeugen. Das Postgres-Initialkonto ist im Smoke-Test gleichzeitig Anwendungs-/Migrationskonto; getrennte Rollen, sichere Secret-Bereitstellung und Backup folgen für den öffentlichen Betrieb.
+
+### Lokale Abnahme 14.1
+
+1. Docker Desktop im Linux-Container-Modus starten, `docker version`/`docker compose version` prüfen; Docker Engine >=28. Im normalen Projektstamm bleiben; laufende IDE-/Vite-Instanzen können gestoppt werden, Entwicklungsdatenbank nicht löschen. Vor Build `backend: .\mvnw.cmd clean test`, `frontend: npm test`, `npm run lint`, `npm run build` ausführen. Die bestehende Freigabelücke 13.3 B bleibt separat offen.
+2. Im Projektstamm `.env.smoke` erstellen und `git check-ignore .env.smoke` prüfen. Immer `docker compose -p edameh-smoke --env-file .env.smoke -f compose.smoke.yaml ...` verwenden; keine Verwendung des Entwicklungs-Compose-Files für Smoke-Operationen. `config --quiet`, danach `up --build -d --wait --wait-timeout 180`, anschließend `ps`. Datenbank und Frontend müssen healthy sein, Backend running. Bei Fehlern `logs --tail=100 backend` bzw. `logs --tail=100 frontend`, keine Zugangsdaten veröffentlichen. Bei einem geänderten Backend-Container und 502 gegebenenfalls Nginx neu starten.
+3. `curl.exe -i http://localhost:8088/api/kategorien` → 200 JSON; `curl.exe -i http://localhost:8088/api/benutzer/ich` → 401 JSON; direkter Aufruf `/registrieren` → 200 HTML der SPA. Die Browseranfragen müssen auf Port 8088 bleiben. Normales Fenster und InPrivate für zwei neue Testkonten verwenden; keine produktiven personenbezogenen Daten. Registrierung (201), Login (200), Logout (204), Profil, Anzeigenanlage, erste Nachricht (201), Lesen/PATCH (204), Reload der React-Route und persistenter Datenabruf prüfen; keine Mock-Oberfläche. Cookies prüfen: Session HttpOnly, SameSite=Lax, CSRF-Cookie lesbar, Secure absichtlich aus ausschließlich im lokalen HTTP-Smoke-Test. Bei 429 mindestens Retry-After (60 s) abwarten, keine Limiter-Deaktivierung.
+4. Nach Anlage einer Testanzeige `docker compose -p edameh-smoke --env-file .env.smoke -f compose.smoke.yaml down` (ohne `-v`), anschließend `up -d --wait --wait-timeout 180` mit denselben Zugangsdaten. Nach erneutem Login gespeicherte Anzeige und Nachrichten prüfen. Alte Session darf nach Prozessneustart nicht vorausgesetzt werden, da kein persistenter Session-Store vorgesehen ist. Entwicklungsdatenbank bleibt getrennt. Nur den Smoke-Stack mit `down` beenden, keine Volumes löschen.
+5. Vor Abschluss `docker compose ... exec backend id` (nicht Root) und `exec frontend id` (nicht Root) prüfen, `ps` auf ausschließliche Loopback-Portfreigabe prüfen. Mit Compose `cp backend:/app/app.jar` das tatsächliche Image-JAR in einen temporären Pfad kopieren und per `jar tf` auf `application-local` und `.env` prüfen. Das ist nur eine Dateinamenprüfung, keine vollständige Secret-Prüfung. Lokale Secrets nicht in Git/JAR/Image. Erneute Build-/Abnahmeergebnisse melden. Commit nach Erfolg: `build(deployment): Lokalen Docker-Stack mit Nginx einrichten`.
+
+### Noch offene Referenz: Integration 13.3 B
+
 Integration 13.3 B: abschließende End-to-End-Abnahme am realen lokalen Backend.
 
 13.3 A wurde vom Entwickler vollständig erfolgreich durchgeführt. Der bestätigte Stand kann mit `feat(frontend): Nachrichten-Pagination und Lesestatus-Synchronisierung implementieren` gesichert werden, sofern noch nicht geschehen. Vor `git add -A` den Status und lokale Secrets prüfen. Keine neue Anwendungscodeänderung, Dependency oder Migration in 13.3 B. Die folgenden Prüfergebnisse sind noch offen; keine vorweggenommene Abnahme.
@@ -339,14 +380,17 @@ Nur bei tatsächlich ungelesenen empfangenen Nachrichten ist beim Öffnen ein PA
 
 ## Nächster Schritt
 
-1. **Jetzt:** 13.3 B nach der konkreten Anleitung oben durchführen und Abnahmeergebnisse melden. Gefundene Fehler gezielt reproduzieren und beheben.
-2. Für den geprüften Stand Backend-Package, Frontend-Tests, Lint und Production-Build bestätigen, soweit nach den letzten Änderungen noch nicht erfolgt.
-3. Nach bestätigter 13.3 B: Dokumentationsabschluss (insbesondere `frontend/README.md`, User Flows, Domänenmodell und Datenbankentwurf) und finalen lokalen Stand sichern. Keine neue Funktion ohne Grund hinzufügen.
-4. Danach Deployment/MVP vorbereiten: HTTPS, Proxy-Vertrauensgrenze, Request-Body-Limit und Edge-Rate-Limits, DB-Sicherheit/Backups, Monitoring, Passwortpolitik, aktuelle Dependency-/Security-Abnahme, Cache-Isolation bei Kontowechsel und Lasttests. Erst nach Freigabeprüfung öffentlich bereitstellen.
+1. Jetzt: 14.2 A lokale TLS-/Proxy-Abnahme durchführen; getrennte Volumes erhalten, Secure-Cookies, CSRF, Header-Vertrauen und SPA-Routen prüfen. Die einzelnen offenen 13.3-B-Fälle weiterhin nachvollziehbar abschließen.
+2. 14.2 B: VPS in der EU (bevorzugt Deutschland), Domain, SSH/Firewall, DNS und echtes HTTPS mit öffentlicher CA. Vorschlag x86-64, mindestens 2 vCPU/4 GB RAM, 8 GB RAM für Builds auf dem Server, ausreichend SSD; Anbieter/Domain noch nicht gewählt oder gekauft. Produktions-Compose getrennt vom lokalen TLS-Stack, Ports 80/443, DNS korrekt, HSTS erst nach stabiler HTTPS-Abnahme. Kein öffentlicher Betrieb mit lokalen CA/DB-Secrets oder Diagnose-Logging. Betriebsfreigabe bleibt gesperrt.
+3. 14.3: DB-Rollen und Secrets, Backup/Restore, Monitoring, Edge-Rate-Limits, Dependency-/Image-Scanning und Pinning, Passwortpolitik, Session-/Cache-Isolation, Lasttests; rechtliche und Datenschutzanforderungen für öffentliche Veröffentlichung prüfen. Dokumentationsabschluss (`frontend/README.md`, User Flows, Domänenmodell, Datenbankentwurf).
+4. 14.4: MVP Release erst nach abgeschlossener E2E-Abnahme und erfolgreichem realem HTTPS-/Sicherheits-/Betriebsreview.
 
 ---
 
 ## Offene Entscheidungen
+
+- 14.1 laut Entwickler erfolgreich; die tatsächliche Containerabnahme wurde nicht unabhängig wiederholt. 14.2 A ist noch offen. Base-Image-Tags teilweise beweglich; vor Release genaue Versionen/Digests und aktuelle Schwachstellen prüfen. DB-Initialkonto noch nicht von Anwendung/Migration getrennt. Secrets in Container-Umgebungsvariablen sind für Docker-Administratoren lesbar. Keine öffentlichen Testdaten oder lokale CA verwenden.
+- 13.3 B: Die jüngste Nachricht fordert den nächsten Schritt an, enthält aber keine ausdrückliche Bestätigung aller Browserfälle oder neuen Testprotokolle; offene Prüfung nicht als erfolgreich markieren. Vor öffentlicher Freigabe abschließen.
 
 - 13.2: Offset-Pagination ist keine konsistente Momentaufnahme. Neuere Nachrichten können während des Ladens die Seitengrenzen verschieben; ID-Deduplizierung verhindert doppelte Darstellung, aber keine garantiert lückenlose Historie. Refresh lädt die bereits vorhandenen Seiten erneut. Cursor-Pagination als spätere Optimierung. Infinite Query hält alle geladenen Seiten im Speicher und lädt sie bei Refresh erneut; bei sehr langen Verläufen Skalierungsgrenze prüfen.
 - 13.2: Kein Polling oder WebSocket. Neue eingehende Nachrichten werden beim Öffnen, nach manueller Aktualisierung oder nach anderen vorgesehenen Refetch-Auslösern sichtbar. Scrollverhalten muss in einem echten Browser geprüft werden; jsdom hat kein reales Layout.
@@ -372,6 +416,18 @@ Nur bei tatsächlich ungelesenen empfangenen Nachrichten ist beim Öffnen ein PA
 ---
 
 ## Änderungsprotokoll
+
+### 2026-12-15 – Docker-Smoke-Test gemeldet erfolgreich; Beginn 14.2 A
+- Aktuelles ZIP `Edameh Projekt (2)(1).zip` direkt gelesen: Dockerfiles, Nginx, Compose-Smoke, Profile und Git-Ignore vorhanden. Lokale `.env.smoke`-Korrektur und erfolgreicher Ablauf vom Entwickler gemeldet, nicht neu ausgeführt. Keine neue Gesamtzahl von Tests behauptet.
+- Caddy als zusätzliche Build-Runtime (nicht zusätzlicher Container) für lokalen HTTPS-Test ausgewählt; Nginx bleibt Smoke-Standard. Fest begrenztes Proxy-Vertrauen, Secure-Cookies, separate lokale DB, lokale CA und temporäre IP-Diagnose vorgeschlagen. YAML/JSON/Topologie statisch geprüft; echter Build und Caddy-Validierung offen.
+- Server/Domain nicht gekauft, öffentliche Bereitstellung weiterhin nicht freigegeben. 13.3 B nicht einzeln bestätigt. API-Vertrag fachlich unverändert.
+
+### 2026-12-14 – Beginn Dockerisierung 14.1
+
+- Letztes Archiv erneut gelesen; 253 Tests in 35 Surefire-Berichten ohne Fehler; keine neue Testausführung.
+- Separaten lokalen Docker-Stack mit Java-25-/Node-24-Multi-Stage-Builds, Nginx, PostgreSQL-17, eigenem Volume und Loopback-Port 8088 entworfen. YAML und referenzierte Projektpfade statisch geprüft, Docker-Ausführung ausstehend.
+- Bestehende Entwicklungsdaten und Produktionsproperties unverändert; HTTP-Overrides nur im Smoke-Compose. 13.3 B nicht ohne ausdrückliche Bestätigung abgenommen.
+- Nächste Schritte: lokale Docker-Abnahme, offene E2E-Fälle, dann reale HTTPS-/Serverplanung und Release-Review.
 
 ### 2026-12-14 – 13.3 A bestätigt; Beginn der abschließenden End-to-End-Abnahme 13.3 B
 
