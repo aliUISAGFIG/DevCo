@@ -16,6 +16,7 @@ import { DropdownMenu } from 'radix-ui';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import { api } from '@/api/endpoints';
+import { sitzungUebernehmen } from '@/api/session';
 import { useMe } from '@/api/queries';
 import { useMockApi } from '@/app/config/env';
 import { Button } from '@/components/ui/button';
@@ -69,17 +70,31 @@ export function Layout() {
     document.getElementById('main-content')?.focus({ preventScroll: true });
   }, [location.pathname]);
   async function logout() {
+
     setLogoutPending(true);
+
     try {
+
       await api.logout();
-      client.clear();
-      client.setQueryData(['session'], null);
+
+      sitzungUebernehmen(client, null);
+
       setMobile(false);
+
       await navigate('/');
+
       toast.success('Du bist abgemeldet.');
+
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Abmelden fehlgeschlagen.');
+
+      toast.error(
+          e instanceof Error
+              ? e.message
+              : 'Abmelden fehlgeschlagen.',
+      );
+
     } finally {
+
       setLogoutPending(false);
     }
   }

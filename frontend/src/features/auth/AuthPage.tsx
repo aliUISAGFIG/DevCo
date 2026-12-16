@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Code2, Layers3, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/api/endpoints';
+import { sitzungUebernehmen } from '@/api/session';
 import { loginSchema, registrationSchema } from '@/lib/validation';
 import { applyFormError } from '@/lib/form-errors';
 import { safeReturn } from '@/lib/labels';
@@ -74,13 +75,21 @@ export function LoginForm() {
   const client = useQueryClient();
   const form = useForm<Anmeldung>({ resolver: zodResolver(loginSchema) });
   async function submit(data: Anmeldung) {
+
     try {
+
       const user = await api.login(data);
-      client.clear();
-      client.setQueryData(['session'], user);
+
+      sitzungUebernehmen(client, user);
+
       toast.success('Du bist angemeldet.');
-      await navigate(safeReturn(params.get('weiter')));
+
+      await navigate(
+          safeReturn(params.get('weiter')),
+      );
+
     } catch (e) {
+
       applyFormError(e, form.setError);
     }
   }
@@ -129,13 +138,21 @@ export function RegisterForm() {
   const client = useQueryClient();
   const form = useForm<Registrierung>({ resolver: zodResolver(registrationSchema) });
   async function submit(data: Registrierung) {
+
     try {
+
       const user = await api.register(data);
-      client.clear();
-      client.setQueryData(['session'], user);
+
+      sitzungUebernehmen(client, user);
+
       toast.success('Willkommen bei Edameh!');
-      await navigate(safeReturn(params.get('weiter')));
+
+      await navigate(
+          safeReturn(params.get('weiter')),
+      );
+
     } catch (e) {
+
       applyFormError(e, form.setError);
     }
   }
