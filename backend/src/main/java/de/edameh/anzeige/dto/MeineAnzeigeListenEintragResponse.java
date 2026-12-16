@@ -1,6 +1,7 @@
 package de.edameh.anzeige.dto;
 
 import de.edameh.anzeige.domain.Anzeigenstatus;
+import de.edameh.anzeige.domain.Anzeigentyp;
 import de.edameh.anzeige.domain.Arbeitsweise;
 import de.edameh.anzeige.domain.Projektstand;
 import de.edameh.kategorie.dto.KategorieResponse;
@@ -14,6 +15,7 @@ public record MeineAnzeigeListenEintragResponse(
         Long id,
         String titel,
         String beschreibungKurz,
+        Anzeigentyp anzeigentyp,
         KategorieResponse kategorie,
         List<TechnologieResponse> technologien,
         Projektstand projektstand,

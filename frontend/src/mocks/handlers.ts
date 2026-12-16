@@ -252,11 +252,13 @@ function details(a: Anzeige) {
   };
 }
 
+// Wandelt eine vollständige Anzeige in einen Listeneintrag um.
 function listItem(a: Anzeige) {
   return {
     id: a.id,
     titel: a.titel,
     beschreibungKurz: a.beschreibung.slice(0, 155),
+    anzeigentyp: a.anzeigentyp,
     kategorie: a.kategorie,
     technologien: a.technologien,
     projektstand: a.projektstand,

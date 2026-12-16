@@ -3,6 +3,7 @@ package de.edameh.anzeige.dto;
 /*Enthält die öffentliche infos einer Anzeige Karte */
 
 import de.edameh.anzeige.domain.Anzeigenstatus;
+import de.edameh.anzeige.domain.Anzeigentyp;
 import de.edameh.anzeige.domain.Arbeitsweise;
 import de.edameh.anzeige.domain.Projektstand;
 import de.edameh.kategorie.dto.KategorieResponse;
@@ -15,6 +16,7 @@ public record AnzeigeListenEintragResponse(
         Long id,
         String titel,
         String beschreibungKurz,
+        Anzeigentyp anzeigentyp,
         String anzeigename,
         KategorieResponse kategorie,
         List<TechnologieResponse> technologien,

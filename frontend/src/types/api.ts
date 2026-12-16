@@ -60,6 +60,7 @@ export interface AnzeigeListe {
   id: number;
   titel: string;
   beschreibungKurz: string;
+  anzeigentyp: Anzeigentyp;
   kategorie: Katalogeintrag;
   technologien: Katalogeintrag[];
   projektstand: Projektstand;
@@ -76,7 +77,6 @@ export interface OeffentlicheAnzeige extends AnzeigeListe {
 export interface Anzeige extends Omit<AnzeigeListe, 'beschreibungKurz'> {
   eigentuemer: Person;
   beschreibung: string;
-  anzeigentyp: Anzeigentyp;
   projektlink: string | null;
   aktualisiertAm: string;
 }

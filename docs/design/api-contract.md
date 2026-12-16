@@ -6,9 +6,9 @@ Dieses Dokument ist die **verbindliche Source of Truth** für die REST-API des M
 
 **Basis-Pfad:** `/api`
 
-Stand 2026-12-15: Aktuelle Quellcodebasis `Edameh Projekt (2)(1).zip` (Docker-Infrastruktur 14.1 vorhanden). Die zuvor gelesenen Berichte aus `Edameh Projekt(20261214-162804).zip` enthielten 253 erfolgreiche Backend-Tests in 35 Klassen und sieben Vitest-Dateien ohne Fehlschlag. Keine neuen Testberichte oder eigene Neuausführung in dieser Runde.
+Stand 2026-12-16: Aktuelle Quellcodebasis `Edameh Projekt(20261215-212655).zip` (Docker- und TLS-Infrastruktur vorhanden; die nachträglich lokal vorgenommene IPAM-Korrektur ist nicht in diesem Archiv verifiziert). Die zuvor gelesenen Berichte aus `Edameh Projekt(20261214-162804).zip` enthielten 253 erfolgreiche Backend-Tests in 35 Klassen und sieben Vitest-Dateien ohne Fehlschlag. Keine neuen Testberichte oder eigene Neuausführung in dieser Runde.
 
-Backend-Review 12.4 und die CSRF-Cookie-Korrektur aus Integration 13.1 sind vorhanden. Die Frontend-Nutzung der Nachrichten-Endpunkte aus 13.2 ist implementiert und automatisiert getestet. **Die reale Browserprüfung 13.3 A mit zwei unabhängigen Sessions wurde vom Entwickler vollständig als erfolgreich bestätigt** (Registrierung/Anmeldung, erster Kontakt, Nachrichten in beiden Richtungen, Ungelesen-Zähler, Lesestatus nach Aktualisierung, Wiederöffnung, Reload und Ab-/Anmeldung). Es liegt kein neuer eigener Testlauf vor. Die vollständige Browserabnahme 13.3 B (Pagination, Scrollposition, Profil/Anzeigen/Filter, Gäste-/Drittbenutzerzugriff, Fehlerbehandlung, mobile Darstellung sowie Schließen/Soft Delete) ist in der jüngsten Rückmeldung nicht ausdrücklich bestätigt. Schritt 14.1 ist laut Entwickler erfolgreich. Schritt 14.2 A bereitet einen weiteren isolierten lokalen HTTPS-/Proxy-Test vor. HTTP-Endpunkte, Request-/Response-Formate, Anwendungsdependencies und DB-Schema bleiben unverändert. TLS-Build und reale Abnahme sind offen; keine Produktionsfreigabe. Konkrete Anleitungen in `PROJECT_CONTEXT.md`.
+Backend-Review 12.4 und die CSRF-Cookie-Korrektur aus Integration 13.1 sind vorhanden. Die Frontend-Nutzung der Nachrichten-Endpunkte aus 13.2 ist implementiert und automatisiert getestet. **Die reale Browserprüfung 13.3 A mit zwei unabhängigen Sessions wurde vom Entwickler vollständig als erfolgreich bestätigt** (Registrierung/Anmeldung, erster Kontakt, Nachrichten in beiden Richtungen, Ungelesen-Zähler, Lesestatus nach Aktualisierung, Wiederöffnung, Reload und Ab-/Anmeldung). Es liegt kein neuer eigener Testlauf vor. Die vollständige Browserabnahme 13.3 B (Pagination, Scrollposition, Profil/Anzeigen/Filter, Gäste-/Drittbenutzerzugriff, Fehlerbehandlung, mobile Darstellung sowie Schließen/Soft Delete) ist in der jüngsten Rückmeldung nicht ausdrücklich bestätigt. Schritt 14.1 ist laut Entwickler erfolgreich. Schritt 14.2 A ist laut jüngster allgemeiner Erfolgsmeldung des Entwicklers lokal abgenommen; Teilnachweise durch frühere Logs (Build, Containerstart nach IPAM-Korrektur, Caddy-Validierung, Spring-Start und HTTPS-GET 200), keine unabhängige Neuausführung oder neue Einzelprotokolle. Seit 2026-12-16 ist Edameh ausschließlich als Portfolio-Projekt mit lokalem Docker-/TLS-Stack vorgesehen; kein VPS-Kauf, keine Domain und kein öffentliches Webhosting. Schritt 15.1: additive Erweiterung der beiden Anzeigenlisten um `anzeigentyp` zur Vermeidung von N+1 HTTP-Detailabrufen. Die unten dokumentierte Erweiterung ist die Zielversion des vorbereiteten Patches, nicht im letzten ZIP enthalten und noch nicht durch einen neuen Testlauf bestätigt. Alle anderen HTTP-Endpunkte, Datenbank-Schema, Validierungen und Zugriffsregeln bleiben unverändert. Weitere individuelle Produktwünsche sind noch nicht festgelegt. Konkrete Anleitungen, offene Prüfungen und Änderungsmanagement in `PROJECT_CONTEXT.md`.
 
 ---
 
@@ -66,7 +66,9 @@ CORS erlaubt nur ausdrücklich konfigurierte Origins (`edameh.security.cors.allo
 
 **Lokaler Docker-Smoke-Test (14.1, implementiert; Erfolg laut Entwickler):** `http://localhost:8088`, Nginx liefert die gebaute SPA und leitet `/api/` unverändert an `backend:8080` weiter. Kein CORS-Zugriff erforderlich, CSRF-Rohwert aus dem lesbaren Cookie unverändert erforderlich, alle Auth-/Autorisierungsregeln bleiben aktiv. Backend und PostgreSQL ohne veröffentlichte Host-Ports, eigener Compose-Projektname `edameh-smoke` und eigenes DB-Volume. Der lokale HTTP-Stack überschreibt ausschließlich zur lokalen Abnahme die Backend-Bind-Adresse (`0.0.0.0` im Container), Secure-Cookie-Einstellung (`false`) und Forwarded-Header-Verarbeitung (`none`); Nginx entfernt die entsprechenden Header. Ausschließlich Host-Loopback-Port 8088 (Docker Engine >= 28), kein öffentliches Deployment. Das echte `prod`-Profil bleibt unverändert mit Secure-Cookies. Lokale Clients teilen die Proxy-IP im Rate-Limiter. Nginx begrenzt Request-Bodies auf 64 KiB; Infrastrukturfehler (z. B. HTTP 413, 502) müssen nicht das JSON-API-Fehlerformat haben. Vor öffentlichem Betrieb TLS, sichere Cookie-/Proxy-Konfiguration, echte Client-IP-Vertrauensgrenze und Freigabe separat prüfen.
 
-**Lokaler TLS-Test (14.2 A, vorgeschlagen; Abnahme offen):** `https://edameh.localhost:8443` nutzt einen separaten Stack `edameh-tls` und eine lokale Caddy-CA. Caddy-Runtime `tls-runtime` liefert dieselbe gebaute SPA, leitet `/api/` unverändert an `backend:8080` und begrenzt Request-Bodies auf 64 KiB. Nginx bleibt der Standard für den bisherigen HTTP-Smoke-Test. Nur `127.0.0.1:8443` wird veröffentlicht, Backend/DB sind nicht direkt öffentlich erreichbar. `prod,docker-tls`: Secure-Cookies aktiv, CORS-Allowlist leer, native Forwarded-Verarbeitung, Backend-Bind-Adresse `0.0.0.0`; ausschließlich Caddy `172.30.82.2/32` vertraut. Caddy ignoriert eingehende nicht vertrauenswürdige X-Forwarded-For/Proto/Host-Werte und setzt sie selbst, entfernt Forwarded/X-Forwarded-By, setzt X-Forwarded-Port auf 8443. Der lokale Accesslog dient nur dem Test und enthält keine Cookie-/Body-/Query-Daten; öffentliche Client-IP-Erfassung und HTTPS-Weiterleitung werden auf dem VPS gesondert geprüft. Der lokale CA-Schlüssel und die lokalen DB-Zugangsdaten dürfen nicht veröffentlicht werden. Der Browser muss `JSESSIONID` und `XSRF-TOKEN` mit Secure/SameSite=Lax, Session zusätzlich HttpOnly, verwenden. Der CSRF-Rohwert aus dem Cookie bleibt erforderlich. Kein neuer fachlicher API-Endpoint. Keine öffentliche Freigabe; öffentliche Domain, Zertifikat, DB-Rollen/Secrets, Betriebs- und Rechtsprüfung folgen.
+**Lokaler TLS-Test (14.2 A, implementiert; Erfolg laut Entwickler, Teilnachweise in Logs):** `https://edameh.localhost:8443` nutzt einen separaten Stack `edameh-tls` und eine lokale Caddy-CA. Caddy-Runtime `tls-runtime` liefert dieselbe gebaute SPA, leitet `/api/` unverändert an `backend:8080` und begrenzt Request-Bodies auf 64 KiB. Nginx bleibt der Standard für den bisherigen HTTP-Smoke-Test. Nur `127.0.0.1:8443` wird veröffentlicht, Backend/DB sind nicht direkt öffentlich erreichbar. `prod,docker-tls`: Secure-Cookies aktiv, CORS-Allowlist leer, native Forwarded-Verarbeitung, Backend-Bind-Adresse `0.0.0.0`; ausschließlich Caddy `172.30.82.2/32` vertraut. Nach dem beobachteten IP-Konflikt wird der dynamische Pool lokal auf `172.30.82.128/25` begrenzt (Gateway `172.30.82.1`); die Korrektur ist noch nicht in einem neueren Archiv verifiziert. Caddy ignoriert eingehende nicht vertrauenswürdige X-Forwarded-For/Proto/Host-Werte und setzt sie selbst, entfernt Forwarded/X-Forwarded-By, setzt X-Forwarded-Port auf 8443. Der lokale Accesslog dient nur dem Test und enthält keine Cookie-/Body-/Query-Daten; öffentliche Client-IP-Erfassung und HTTPS-Weiterleitung werden auf dem VPS gesondert geprüft. Der lokale CA-Schlüssel und die lokalen DB-Zugangsdaten dürfen nicht veröffentlicht werden. Der Browser muss `JSESSIONID` und `XSRF-TOKEN` mit Secure/SameSite=Lax, Session zusätzlich HttpOnly, verwenden. Der CSRF-Rohwert aus dem Cookie bleibt erforderlich. Kein neuer fachlicher API-Endpoint. Keine öffentliche Freigabe. Für ein späteres öffentliches Deployment wären Domain/DNS/TLS, DB-Rollen/Secrets sowie Betriebs- und Rechtsprüfung separat erforderlich; kein öffentliches Deployment im aktuellen Portfolio-Umfang. Die früher dokumentierte Prüfung manipulierter Forwarded-Header wurde vor HTTP durch Windows-Schannel abgebrochen; die anschließende allgemeine Erfolgsmeldung wird als Entwicklerabnahme geführt, ohne neuen unabhängigen Lognachweis. Bei einer späteren öffentlichen Bereitstellung die IP-Vertrauensgrenze auf dem tatsächlichen Host erneut prüfen. Das lokale Root-Zertifikat wurde im CurrentUser-Trust-Store installiert; falls noch vorhanden, anhand des exakten Fingerabdrucks entfernen.
+
+**Portfolio-Betrieb (seit 2026-12-16):** Kein VPS-Kauf, keine Domain, kein öffentliches Webhosting im aktuellen Projektumfang. Der lokale Smoke-/TLS-Stack bleibt für reproduzierbare Demos und Tests erhalten. CI, Code-/Security-Review, Dokumentation und GitHub-Release folgen. Frühere VPS-Pläne sind historische Referenzen, keine aktuellen Aufgaben. Bei einem späteren öffentlichen Betrieb wären DNS/TLS/Firewall/Proxy, Secrets, Datenbankrollen, Backup, Monitoring, Lasttests und Rechtsprüfung gesondert abzunehmen.
 
 ### 1.4 Einheitliches Fehlerformat
 
@@ -437,6 +439,7 @@ Bei mehreren `technologieIds` muss eine Anzeige **alle** ausgewählten Technolog
       "id": 15,
       "titel": "Backend-Unterstützung für Lernprojekt gesucht",
       "beschreibungKurz": "Ich suche Unterstützung für mein Spring-Boot-Projekt.",
+      "anzeigentyp": "UNTERSTUETZUNG_GESUCHT",
       "anzeigename": "Leon",
       "kategorie": { "id": 1, "name": "BACKEND" },
       "technologien": [
@@ -456,6 +459,8 @@ Bei mehreren `technologieIds` muss eine Anzeige **alle** ausgewählten Technolog
   "totalPages": 1
 }
 ```
+
+**15.1 – additiver Listenvertrag (Patch erstellt, Abnahme offen):** Jeder Listeneintrag enthält `anzeigentyp` als nicht-nullbaren Enum (`UNTERSTUETZUNG_GESUCHT` oder `PROJEKT_GESUCHT`). Der Wert kommt direkt aus `Anzeige`. Ein Detailrequest ist für die Darstellung einer Karte nicht erforderlich.
 
 ### Sichtbarkeitsregeln
 
@@ -572,6 +577,7 @@ Optionale Parameter:
       "id": 15,
       "titel": "React-Frontend für Lernplattform gesucht",
       "beschreibungKurz": "Das Backend mit Spring Boot steht bereits.",
+      "anzeigentyp": "UNTERSTUETZUNG_GESUCHT",
       "kategorie": { "id": 2, "name": "FRONTEND" },
       "technologien": [
         { "id": 8, "name": "React" },
@@ -602,7 +608,7 @@ Optionale Parameter:
   - erstelltAm,asc
   - erstelltAm,desc
 - Die ID dient als zweites Sortierkriterium.
-Damit enthält die Response alle Daten, die die aktuelle „Meine Anzeigen“-UI pro Zeile benötigt.
+Damit enthält die Response alle Daten, die die aktuelle „Meine Anzeigen“-UI pro Zeile benötigt. 15.1 (Patch erstellt, Abnahme offen): `anzeigentyp` ist auch hier ein nicht-nullbarer Enum mit denselben Werten wie in der öffentlichen Liste. Eigene Karten behalten ihre Statusanzeige; kein Detailrequest allein zur Kartendarstellung.
 
 ---
 
@@ -912,3 +918,8 @@ Die folgenden Elemente der Mockups besitzen im MVP bewusst keinen funktionalen B
 * Datei-Anhang im Nachrichtenbereich
 
 Das Frontend soll diese Elemente für die erste Version ausblenden oder deaktiviert darstellen. Es darf dafür keine nicht dokumentierten Endpoints erfinden.
+
+
+### Änderungsmanagement vor Veröffentlichung (nach 14.3, vor 14.4)
+
+Dieser Vertrag bleibt die verbindliche Basis für die aktuelle Implementierung. Die geplante Produktüberarbeitung selbst führt noch keine neuen fachlichen Endpoints oder DTOs ein. Rein visuelle Änderungen benötigen keine Vertragsänderung. Bei neuen oder geänderten Funktionen werden Geschäftsregeln, Autorisierung, Validierung, Fehlercodes und gegebenenfalls DB-Migrationen vor der Implementierung abgestimmt; Backend, Frontend und Mock-API werden gemeinsam angepasst und getestet. Die bisherigen MVP-Grenzen gelten, bis eine konkrete Erweiterung ausdrücklich beschlossen ist. Die Freigabe erfolgt erst nach erneuter End-to-End-Abnahme und den offenen Sicherheits-/Betriebsprüfungen.

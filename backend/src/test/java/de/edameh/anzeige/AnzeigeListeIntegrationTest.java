@@ -20,6 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 import java.util.Locale;
@@ -369,6 +370,81 @@ public class AnzeigeListeIntegrationTest extends AbstractPostgresIntegrationTest
         }
 
 
+    }
+
+    @ParameterizedTest
+    @EnumSource(Anzeigentyp.class)
+    @Transactional
+    void listenLiefernAnzeigentyp(
+            Anzeigentyp typ
+    ) throws Exception {
+
+
+        Benutzer eigentuemer = benutzerRepository.saveAndFlush(
+                new Benutzer(
+                        "anzeigentyp-" + UUID.randomUUID() + "@example.com",
+                        "TestHash",
+                        "AnzeigentypTester"
+                )
+        );
+
+
+        var kategorie = kategorieRepository
+                .findAllByOrderByNameAsc()
+                .getFirst();
+
+        var technologie = technologieRepository
+                .findAllByOrderByNameAsc()
+                .getFirst();
+
+        // Eindeutiger Titel zur gezielten Suche.
+        String titel = "Anzeigentyp-" + UUID.randomUUID();
+
+        // 3. Anzeige mit dem jeweiligen Typ speichern.
+        Anzeige anzeige = anzeigeRepository.saveAndFlush(
+                new Anzeige(
+                        eigentuemer,
+                        kategorie,
+                        titel,
+                        "Diese Anzeige dient einem Integrationstest.",
+                        typ,
+                        Projektstand.IN_ENTWICKLUNG,
+                        Set.of(Arbeitsweise.REMOTE),
+                        Set.of(technologie)
+                )
+        );
+
+
+        mvc.perform(
+                        get("/api/anzeigen")
+                                .param("suchbegriff", titel)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id")
+                        .value(anzeige.getId()))
+                .andExpect(jsonPath("$.content[0].anzeigentyp")
+                        .value(typ.name()));
+
+
+        var anmeldung =
+                UsernamePasswordAuthenticationToken.authenticated(
+                        new AngemeldeterBenutzer(eigentuemer.getId()),
+                        null,
+                        List.of()
+                );
+
+
+        mvc.perform(
+                        get("/api/anzeigen/meine")
+                                .with(authentication(anmeldung))
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id")
+                        .value(anzeige.getId()))
+                .andExpect(jsonPath("$.content[0].anzeigentyp")
+                        .value(typ.name()));
     }
 
 

@@ -414,6 +414,7 @@ public class AnzeigeService {
                 anzeige.getId(),
                 anzeige.getTitel(),
                 kurzbeschreibung(anzeige.getBeschreibung()),
+                anzeige.getAnzeigentyp(),
                 new KategorieResponse(
                         anzeige.getKategorie().getId(),
                         anzeige.getKategorie().getName()
@@ -434,6 +435,7 @@ public class AnzeigeService {
                 anzeige.getId(),
                 anzeige.getTitel(),
                 kurzbeschreibung(anzeige.getBeschreibung()),
+                anzeige.getAnzeigentyp(),
                 anzeige.getEigentuemer().getAnzeigename(),
                 new KategorieResponse(
                         anzeige.getKategorie().getId(),
