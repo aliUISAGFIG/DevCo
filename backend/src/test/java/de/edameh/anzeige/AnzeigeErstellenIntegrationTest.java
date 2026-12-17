@@ -5,6 +5,7 @@ import de.edameh.benutzer.repository.BenutzerRepository;
 import de.edameh.kategorie.repository.KategorieRepository;
 import de.edameh.technologie.repository.TechnologieRepository;
 import jakarta.servlet.http.Cookie;
+import static de.edameh.testsupport.KontobindungsTesthilfe.sitzungsHeader;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -61,6 +62,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         mvc.perform(
                         post("/api/anzeigen")
                                 .session(session)
+                                .with(sitzungsHeader(session))
                                 .cookie(csrf)
                                 .header("X-XSRF-TOKEN", csrf.getValue())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -121,6 +123,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         mvc.perform(
                         post("/api/anzeigen")
                                 .session(session)
+                                .with(sitzungsHeader(session))
                                 .cookie(csrf)
                                 .header("X-XSRF-TOKEN", csrf.getValue())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -156,6 +159,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         mvc.perform(
                         post("/api/anzeigen")
                                 .session(session)
+                                .with(sitzungsHeader(session))
                                 .cookie(csrf)
                                 .header("X-XSRF-TOKEN", csrf.getValue())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -189,6 +193,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         mvc.perform(
                         post("/api/anzeigen")
                                 .session(session)
+                                .with(sitzungsHeader(session))
                                 .cookie(csrf)
                                 .header("X-XSRF-TOKEN", csrf.getValue())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -230,6 +235,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         mvc.perform(
                         post("/api/anzeigen")
                                 .session(session)
+                                .with(sitzungsHeader(session))
                                 .cookie(csrf)
                                 .header("X-XSRF-TOKEN", csrf.getValue())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -268,6 +274,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         mvc.perform(
                         post("/api/anzeigen")
                                 .session(session)
+                                .with(sitzungsHeader(session))
                                 .cookie(csrf)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json)
@@ -319,6 +326,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         mvc.perform(
                         post("/api/anzeigen")
                                 .session(angreiferSession)
+                                .with(sitzungsHeader(angreiferSession))
                                 .cookie(csrf)
                                 .header("X-XSRF-TOKEN", csrf.getValue())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -339,7 +347,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         MvcResult result = session == null
                 ? mvc.perform(get("/api/csrf"))
                 .andExpect(status().isOk()).andReturn()
-                : mvc.perform(get("/api/csrf").session(session))
+                : mvc.perform(get("/api/csrf").session(session).with(sitzungsHeader(session)))
                 .andExpect(status().isOk()).andReturn();
 
         Cookie cookie =

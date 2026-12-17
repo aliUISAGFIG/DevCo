@@ -8,27 +8,58 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import type { Anzeigenstatus } from '@/types/api';
 export function OwnActions({
-  id,
-  status,
-  redirect = false,
-}: {
+                             id,
+                             status,
+                             benutzerId,
+                             redirect = false,
+                           }: {
   id: number;
   status: Anzeigenstatus;
+  benutzerId: number;
   redirect?: boolean;
 }) {
   const [action, setAction] = useState<'close' | 'delete' | null>(null);
   const client = useQueryClient(),
     navigate = useNavigate();
   const mutation = useMutation({
-    mutationFn: (value: 'close' | 'delete') =>
-      value === 'close' ? api.closeAnzeige(id) : api.deleteAnzeige(id),
-    onSuccess: async (_, value) => {
-      await client.invalidateQueries({ queryKey: ['anzeigen'] });
-      await client.invalidateQueries({ queryKey: ['profile'] });
-      toast.success(value === 'close' ? 'Anzeige wurde geschlossen.' : 'Anzeige wurde gelöscht.');
+
+    mutationFn: ({
+                   aktion,
+                   kontoId,
+                 }: {
+      aktion: 'close' | 'delete';
+      kontoId: number;
+    }) =>
+
+        aktion === 'close'
+
+            ? api.closeAnzeige(id, kontoId)
+
+            : api.deleteAnzeige(id, kontoId),
+
+    onSuccess: async (_, { aktion }) => {
+
+      await client.invalidateQueries({
+        queryKey: ['anzeigen'],
+      });
+
+      await client.invalidateQueries({
+        queryKey: ['profile'],
+      });
+
+      toast.success(
+          aktion === 'close'
+              ? 'Anzeige wurde geschlossen.'
+              : 'Anzeige wurde gelöscht.',
+      );
+
       setAction(null);
-      if (value === 'delete' && redirect) await navigate('/meine-anzeigen');
+
+      if (aktion === 'delete' && redirect) {
+        await navigate('/meine-anzeigen');
+      }
     },
+
     onError: (e) => toast.error(e.message),
   });
   return (
@@ -75,7 +106,16 @@ export function OwnActions({
           <Button
             variant={action === 'delete' ? 'destructive' : 'default'}
             disabled={mutation.isPending}
-            onClick={() => action && mutation.mutate(action)}
+            onClick={() => {
+
+              if (action) {
+
+                mutation.mutate({
+                  aktion: action,
+                  kontoId: benutzerId,
+                });
+              }
+            }}
           >
             {mutation.isPending
               ? 'Wird gespeichert …'

@@ -34,8 +34,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.springframework.security.test.web.servlet.request
-        .SecurityMockMvcRequestPostProcessors.authentication;
+import static de.edameh.testsupport.KontobindungsTesthilfe.authentication;
 import static org.springframework.test.web.servlet.request
         .MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result

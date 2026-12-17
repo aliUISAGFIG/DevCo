@@ -1,5 +1,6 @@
 import {
   body,
+  bodyFuerBenutzer,
   empty,
   json,
   jsonWithStatus,
@@ -27,29 +28,39 @@ import type {
 } from '@/types/api';
 
 export const api = {
+
   me: async () => {
     try {
-      return await json<Benutzer>('/api/benutzer/ich');
+      return await json<Benutzer>(
+          '/api/benutzer/ich',
+      );
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) return null;
+      if (
+          e instanceof ApiError &&
+          e.status === 401
+      ) return null;
+
       throw e;
     }
   },
 
-      login: (data: Anmeldung) =>
-          json<Benutzer>(
-              '/api/anmeldung',
-              body('POST', data),
-          ),
+  login: (data: Anmeldung) =>
+      json<Benutzer>(
+          '/api/anmeldung',
+          body('POST', data),
+      ),
 
-      register: (data: Registrierung) =>
-          json<Benutzer>(
-              '/api/registrierung',
-              body('POST', data),
-          ),
+  register: (data: Registrierung) =>
+      json<Benutzer>(
+          '/api/registrierung',
+          body('POST', data),
+      ),
 
-      logout: () =>
-          empty('/api/abmeldung', body('POST')),
+  logout: (benutzerId: number) =>
+      empty(
+          '/api/abmeldung',
+          bodyFuerBenutzer('POST', benutzerId),
+      ),
 
   profile: () =>
       json<EigenesProfil>('/api/profile/ich'),
@@ -57,8 +68,14 @@ export const api = {
   publicProfile: (id: number) =>
       json<Profil>(`/api/profile/${id}`),
 
-  updateProfile: (data: ProfilEingabe) =>
-      empty('/api/profile/ich', body('PUT', data)),
+  updateProfile: (
+      data: ProfilEingabe,
+      benutzerId: number,
+  ) =>
+      empty(
+          '/api/profile/ich',
+          bodyFuerBenutzer('PUT', benutzerId, data),
+      ),
 
   categories: () =>
       json<Katalogeintrag[]>('/api/kategorien'),
@@ -67,43 +84,79 @@ export const api = {
       json<Katalogeintrag[]>('/api/technologien'),
 
   anzeigen: (query: string) =>
-      json<Seite<OeffentlicheAnzeige>>(`/api/anzeigen?${query}`),
+      json<Seite<OeffentlicheAnzeige>>(
+          `/api/anzeigen?${query}`,
+      ),
 
   meine: (query: string) =>
-      json<Seite<AnzeigeListe>>(`/api/anzeigen/meine?${query}`),
+      json<Seite<AnzeigeListe>>(
+          `/api/anzeigen/meine?${query}`,
+      ),
 
   anzeige: (id: number) =>
       json<Anzeige>(`/api/anzeigen/${id}`),
 
-  createAnzeige: (data: AnzeigeEingabe) =>
-      json<{ id: number }>('/api/anzeigen', body('POST', data)),
+  createAnzeige: (
+      data: AnzeigeEingabe,
+      benutzerId: number,
+  ) =>
+      json<{ id: number }>(
+          '/api/anzeigen',
+          bodyFuerBenutzer('POST', benutzerId, data),
+      ),
 
-  updateAnzeige: (id: number, data: AnzeigeEingabe) =>
-      empty(`/api/anzeigen/${id}`, body('PUT', data)),
+  updateAnzeige: (
+      id: number,
+      data: AnzeigeEingabe,
+      benutzerId: number,
+  ) =>
+      empty(
+          `/api/anzeigen/${id}`,
+          bodyFuerBenutzer('PUT', benutzerId, data),
+      ),
 
-  closeAnzeige: (id: number) =>
-      empty(`/api/anzeigen/${id}/schliessen`, body('POST')),
+  closeAnzeige: (
+      id: number,
+      benutzerId: number,
+  ) =>
+      empty(
+          `/api/anzeigen/${id}/schliessen`,
+          bodyFuerBenutzer('POST', benutzerId),
+      ),
 
-  deleteAnzeige: (id: number) =>
-      empty(`/api/anzeigen/${id}`, body('DELETE')),
+  deleteAnzeige: (
+      id: number,
+      benutzerId: number,
+  ) =>
+      empty(
+          `/api/anzeigen/${id}`,
+          bodyFuerBenutzer('DELETE', benutzerId),
+      ),
 
   conversations: () =>
-      json<UnterhaltungVorschau[]>('/api/unterhaltungen'),
+      json<UnterhaltungVorschau[]>(
+          '/api/unterhaltungen',
+      ),
 
   conversationAccess: (id: number) =>
       empty(`/api/unterhaltungen/${id}`),
 
-  // Erstellt eine Unterhaltung gemeinsam mit ihrer ersten Nachricht.
   startConversation: async (
       id: number,
       inhalt: string,
+      benutzerId: number,
   ): Promise<UnterhaltungStartErgebnis> => {
+
     const request: NachrichtEingabe = { inhalt };
 
     const { data, status } =
         await jsonWithStatus<UnterhaltungStartResponse>(
             `/api/anzeigen/${id}/unterhaltungen`,
-            body('POST', request),
+            bodyFuerBenutzer(
+                'POST',
+                benutzerId,
+                request,
+            ),
         );
 
     return {
@@ -117,12 +170,26 @@ export const api = {
           `/api/unterhaltungen/${id}/nachrichten?page=${page}&size=50`,
       ),
 
-  sendMessage: (id: number, inhalt: string) =>
+  sendMessage: (
+      id: number,
+      inhalt: string,
+      benutzerId: number,
+  ) =>
       empty(
           `/api/unterhaltungen/${id}/nachrichten`,
-          body('POST', { inhalt }),
+          bodyFuerBenutzer(
+              'POST',
+              benutzerId,
+              { inhalt },
+          ),
       ),
 
-  readMessages: (id: number) =>
-      empty(`/api/unterhaltungen/${id}/gelesen`, body('PATCH')),
+  readMessages: (
+      id: number,
+      benutzerId: number,
+  ) =>
+      empty(
+          `/api/unterhaltungen/${id}/gelesen`,
+          bodyFuerBenutzer('PATCH', benutzerId),
+      ),
 };

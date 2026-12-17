@@ -23,29 +23,64 @@ import { Button } from '@/components/ui/button';
 import type { Anzeige } from '@/types/api';
 
 export function AnzeigeFormPage() {
+
   const { id } = useParams();
-  const query = useAnzeige(id ? Number(id) : NaN);
+
+  const query = useAnzeige(
+      id ? Number(id) : NaN,
+  );
+
   const me = useMe();
-  if (id && query.isPending) return <Skeleton />;
-  if (query.error) return <ErrorState error={query.error} />;
-  if (id && query.data?.eigentuemer.id !== me.data?.id)
+
+  if (id && query.isPending) {
+    return <Skeleton />;
+  }
+
+  if (query.error) {
+    return <ErrorState error={query.error} />;
+  }
+
+  if (!me.data) {
+    return <Skeleton />;
+  }
+
+  if (
+      id &&
+      query.data?.eigentuemer.id !== me.data.id
+  ) {
+
     return (
-      <ErrorState
-        error={
-          new ApiError({
-            status: 403,
-            code: 'FORBIDDEN',
-            message: 'Nur der Eigentümer darf diese Anzeige bearbeiten.',
-            timestamp: '',
-            path: '',
-            fieldErrors: {},
-          })
-        }
-      />
+        <ErrorState
+            error={
+              new ApiError({
+                status: 403,
+                code: 'FORBIDDEN',
+                message:
+                    'Nur der Eigentümer darf diese Anzeige bearbeiten.',
+                timestamp: '',
+                path: '',
+                fieldErrors: {},
+              })
+            }
+        />
     );
-  return <AnzeigeEditor key={id ?? 'new'} existing={query.data} />;
+  }
+
+  return (
+      <AnzeigeEditor
+          key={`${me.data.id}:${id ?? 'new'}`}
+          existing={query.data}
+          benutzerId={me.data.id}
+      />
+  );
 }
-function AnzeigeEditor({ existing }: { existing?: Anzeige }) {
+function AnzeigeEditor({
+                         existing,
+                         benutzerId,
+                       }: {
+  existing?: Anzeige;
+  benutzerId: number;
+}) {
   const navigate = useNavigate(),
     client = useQueryClient();
   const categories = useCategories(),
@@ -78,20 +113,53 @@ function AnzeigeEditor({ existing }: { existing?: Anzeige }) {
   });
   const errors = form.formState.errors;
   async function submit(values: AnzeigeForm) {
+
     const data = {
       ...values,
       standort: values.standort || null,
       projektlink: values.projektlink || null,
     };
+
     try {
+
       let id = existing?.id;
-      if (id) await api.updateAnzeige(id, data);
-      else id = (await api.createAnzeige(data)).id;
-      await client.invalidateQueries({ queryKey: ['anzeigen'] });
-      await client.invalidateQueries({ queryKey: ['profile'] });
-      toast.success(existing ? 'Anzeige wurde aktualisiert.' : 'Anzeige wurde erstellt.');
+
+      if (id) {
+
+        await api.updateAnzeige(
+            id,
+            data,
+            benutzerId,
+        );
+
+      } else {
+
+        id = (
+            await api.createAnzeige(
+                data,
+                benutzerId,
+            )
+        ).id;
+      }
+
+      await client.invalidateQueries({
+        queryKey: ['anzeigen'],
+      });
+
+      await client.invalidateQueries({
+        queryKey: ['profile'],
+      });
+
+      toast.success(
+          existing
+              ? 'Anzeige wurde aktualisiert.'
+              : 'Anzeige wurde erstellt.',
+      );
+
       await navigate(`/anzeigen/${id}`);
+
     } catch (e) {
+
       applyFormError(e, form.setError);
     }
   }

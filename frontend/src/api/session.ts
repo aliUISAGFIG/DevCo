@@ -169,6 +169,11 @@ export function sitzungSynchronisieren(
         sitzungAbgelaufen,
     );
 
+    window.addEventListener(
+        'edameh:session-changed',
+        einmalNeuLaden,
+    );
+
     // Entfernt alle Listener beim Unmount.
     return () => {
 
@@ -188,6 +193,11 @@ export function sitzungSynchronisieren(
         window.removeEventListener(
             'edameh:session-expired',
             sitzungAbgelaufen,
+        );
+
+        window.removeEventListener(
+            'edameh:session-changed',
+            einmalNeuLaden,
         );
     };
 }

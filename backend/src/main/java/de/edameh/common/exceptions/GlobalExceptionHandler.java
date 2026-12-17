@@ -1,10 +1,7 @@
 package de.edameh.common.exceptions;
 
 import de.edameh.anzeige.exception.AnzeigeEingabeException;
-import de.edameh.auth.exception.EmailBereitsRegistriertException;
-import de.edameh.auth.exception.PasswortBestaetigungException;
-import de.edameh.auth.exception.UngueltigeAnmeldedatenException;
-import de.edameh.auth.exception.ZuVieleAuthAnfragenException;
+import de.edameh.auth.exception.*;
 import de.edameh.common.dto.ApiFehlerResponse;
 import de.edameh.nachricht.exception.NachrichtenSeiteException;
 import de.edameh.profile.exception.ProfilEingabeException;
@@ -178,10 +175,23 @@ public class GlobalExceptionHandler {
                 exception.getFieldErrors()
         );
 
-
     }
 
-    //این برای زمانی است که اسپرینگ تایپ ورودی رو نتونه تبدیل کنه
+    @ExceptionHandler(SitzungswechselException.class)
+    public ResponseEntity<ApiFehlerResponse> sitzungswechsel(
+            SitzungswechselException exception,
+            HttpServletRequest request
+    ) {
+
+        return fehler(
+                HttpStatus.CONFLICT,
+                "SESSION_CHANGED",
+                exception.getMessage(),
+                request,
+                Map.of()
+        );
+    }
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiFehlerResponse> ungueltigerParameter(
             MethodArgumentTypeMismatchException exception,

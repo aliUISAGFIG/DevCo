@@ -5,6 +5,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import de.edameh.auth.security.KontobindungsFilter;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -52,8 +54,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/anzeigen").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/profile/{benutzerId:[0-9]+}").permitAll()
                         .anyRequest().authenticated())
+                        .addFilterAfter(
+                                new KontobindungsFilter(exceptionResolver),
+                                AuthorizationFilter.class)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
 
                 .exceptionHandling(error -> error
 
@@ -111,7 +117,8 @@ public class SecurityConfig {
 
         corsConfiguration.setAllowedHeaders(
                 List.of("Content-Type",
-                        "X-XSRF-TOKEN"));
+                        "X-XSRF-TOKEN",
+                        KontobindungsFilter.HEADER));
         corsConfiguration.setExposedHeaders(List.of("Retry-After"));
 
         corsConfiguration.setAllowCredentials(true);

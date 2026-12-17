@@ -91,13 +91,13 @@ describe('Vertragsregeln der Mock API', () => {
     ).toBe(9);
 
     await expect(
-        api.startConversation(9, 'Hallo!'),
+        api.startConversation(9, 'Hallo!' , 3),
     ).rejects.toMatchObject({
       status: 409,
     });
 
     await expect(
-        api.startConversation(99, 'Hallo!'),
+        api.startConversation(99, 'Hallo!' , 3),
     ).rejects.toMatchObject({
       status: 409,
     });
@@ -121,9 +121,12 @@ describe('Vertragsregeln der Mock API', () => {
     db.sessionId = 1;
 
     await expect(
-        api.startConversation(1, 'Hallo!'),
+        api.startConversation(1, 'Hallo!', 1),
     ).rejects.toMatchObject({
       status: 409,
+      details: {
+        code: 'CONFLICT',
+      },
     });
 
     db.sessionId = 2;
@@ -131,11 +134,13 @@ describe('Vertragsregeln der Mock API', () => {
     const one = await api.startConversation(
         1,
         'Hallo!',
+        2,
     );
 
     const two = await api.startConversation(
         1,
         'Hallo!',
+        2,
     );
 
     expect(one).toEqual(two);
@@ -153,7 +158,7 @@ describe('Vertragsregeln der Mock API', () => {
     db.sessionId = 1;
 
     await expect(
-        api.startConversation(4, inhalt),
+        api.startConversation(4, inhalt , 1),
     ).rejects.toMatchObject({
       status: 400,
     });
@@ -167,7 +172,7 @@ describe('Vertragsregeln der Mock API', () => {
 
     const first = await api.startConversation(
         4,
-        '  Hallo, ich möchte mithelfen.  ',
+        '  Hallo, ich möchte mithelfen.  ',1
     );
 
     expect(first.neuErstellt).toBe(true);
@@ -191,6 +196,7 @@ describe('Vertragsregeln der Mock API', () => {
     const second = await api.startConversation(
         4,
         'Andere Nachricht',
+        1
     );
 
     expect(second).toEqual({
@@ -282,6 +288,7 @@ describe('Vertragsregeln der Mock API', () => {
     db.sessionId = 1;
 
     await api.updateProfile({
+
       anzeigename: 'Lena Beispiel',
       ueberMich: null,
       standort: null,
@@ -289,7 +296,8 @@ describe('Vertragsregeln der Mock API', () => {
       githubLink: null,
       linkedinLink: null,
       technologieIds: [],
-    });
+
+    }, 1);
 
     expect(
         (await api.me())?.anzeigename,

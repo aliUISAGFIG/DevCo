@@ -33,8 +33,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.security.test.web.servlet.request
-        .SecurityMockMvcRequestPostProcessors.authentication;
+import static de.edameh.testsupport.KontobindungsTesthilfe.authentication;
 import static org.springframework.test.web.servlet.request
         .MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result

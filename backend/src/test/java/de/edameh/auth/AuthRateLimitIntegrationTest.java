@@ -112,6 +112,48 @@ public class AuthRateLimitIntegrationTest
                         .value("RATE_LIMIT_EXCEEDED"));
     }
 
+
+    /*
+در این تست می‌خوایم مطمئن بشیم که تنظیمات CORS به Frontend
+ اجازه ارسال Header جدید X-Edameh-Benutzer رو می‌ده.
+
+    */
+
+    @Test
+    void kontobindungsHeaderIstBeiCorsErlaubt()
+            throws Exception {
+
+        mvc.perform(
+                        options("/api/profile/ich")
+
+                                .header(
+                                        HttpHeaders.ORIGIN,
+                                        "http://localhost:5173"
+                                )
+
+                                .header(
+                                        HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD,
+                                        "PUT"
+                                )
+
+                                .header(
+                                        HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                                        "Content-Type,X-XSRF-TOKEN,X-Edameh-Benutzer"
+                                )
+                )
+                .andExpect(status().isOk())
+
+                .andExpect(
+                        header().string(
+                                HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS,
+                                org.hamcrest.Matchers.containsString(
+                                        "X-Edameh-Benutzer"
+                                )
+                        )
+                );
+    }
+
+
     //CSRF fehler verbrauchen keine Auth-lim
     @Test
     void csrfFehlerVerbrauchtKeinLimit()

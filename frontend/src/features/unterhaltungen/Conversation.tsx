@@ -90,7 +90,8 @@ export function Conversation({
     }, [messages.data]);
 
     const markRead = useMutation({
-        mutationFn: () => api.readMessages(id),
+        mutationFn: (benutzerId: number) =>
+            api.readMessages(id, benutzerId),
 
         onSuccess: async () => {
             // Liest den tatsächlichen Serverzustand erneut,
@@ -134,6 +135,8 @@ export function Conversation({
         ungelesenImPostfach,
     ]);
 
+    const benutzerId = me.data?.id;
+
     const darfMarkieren =
         !!me.data &&
         access.isSuccess &&
@@ -143,7 +146,14 @@ export function Conversation({
         !inbox.isFetching;
 
     useEffect(() => {
-        if (!darfMarkieren || markPending) return;
+
+        if (
+            !darfMarkieren ||
+            markPending ||
+            benutzerId === undefined
+        ) {
+            return;
+        }
 
         if (!hatUngelesene) {
             letzterLeseversuch.current = null;
@@ -152,11 +162,13 @@ export function Conversation({
 
         // Wiederholt denselben fehlgeschlagenen
         // Versuch nicht automatisch.
-        if (letzterLeseversuch.current === leseSnapshot) return;
+        if (letzterLeseversuch.current === leseSnapshot) {
+            return;
+        }
 
         letzterLeseversuch.current = leseSnapshot;
 
-        mark();
+        mark(benutzerId);
 
     }, [
         darfMarkieren,
@@ -164,6 +176,7 @@ export function Conversation({
         hatUngelesene,
         leseSnapshot,
         mark,
+        benutzerId,
     ]);
 
     useLayoutEffect(() => {
@@ -229,8 +242,16 @@ export function Conversation({
 
     async function submit(data: { inhalt: string }) {
 
+        if (!me.data) return;
+
+        const kontoId = me.data.id;
+
         try {
-            await api.sendMessage(id, data.inhalt);
+            await api.sendMessage(
+                id,
+                data.inhalt,
+                kontoId,
+            );
 
             form.reset();
 
@@ -461,10 +482,16 @@ export function Conversation({
                 <button
                     type="button"
                     className="p-3 text-xs text-destructive"
-                    disabled={markPending || messages.isFetching}
+                    disabled={
+                        markPending ||
+                        messages.isFetching ||
+                        benutzerId === undefined
+                    }
                     onClick={() => {
+                        if (benutzerId === undefined) return;
+
                         letzterLeseversuch.current = leseSnapshot;
-                        mark();
+                        mark(benutzerId);
                     }}
                 >
                     Lesestatus konnte nicht aktualisiert werden.

@@ -95,6 +95,37 @@ describe('Sitzungssynchronisierung', () => {
         expect(signal).not.toContain(benutzerB.eMail);
     });
 
+    it(
+        'lädt bei einem Kontokonflikt genau einmal neu',
+
+        () => {
+
+            client.setQueryData(
+                ['session'],
+                benutzerA,
+            );
+
+            const reload = vi.fn();
+
+            stoppen = sitzungSynchronisieren(
+                client,
+                reload,
+            );
+
+            window.dispatchEvent(
+                new Event('edameh:session-changed'),
+            );
+
+            window.dispatchEvent(
+                new Event('edameh:session-changed'),
+            );
+
+            expect(
+                reload,
+            ).toHaveBeenCalledTimes(1);
+        },
+    );
+
 
     it('funktioniert bei gesperrtem localStorage', () => {
 

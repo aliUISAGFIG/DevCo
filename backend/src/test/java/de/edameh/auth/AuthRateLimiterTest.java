@@ -4,6 +4,7 @@ package de.edameh.auth;
 import de.edameh.auth.exception.ZuVieleAuthAnfragenException;
 import de.edameh.auth.security.AuthRateLimiter;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class AuthRateLimiterTest {
 
     private final AtomicLong zeit = new AtomicLong();
+
 
     @Test
     void begrenztAnfragenProIp() {

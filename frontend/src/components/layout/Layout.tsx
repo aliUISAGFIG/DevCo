@@ -71,11 +71,15 @@ export function Layout() {
   }, [location.pathname]);
   async function logout() {
 
+    if (!me.data) return;
+
+    const benutzerId = me.data.id;
+
     setLogoutPending(true);
 
     try {
 
-      await api.logout();
+      await api.logout(benutzerId);
 
       sitzungUebernehmen(client, null);
 

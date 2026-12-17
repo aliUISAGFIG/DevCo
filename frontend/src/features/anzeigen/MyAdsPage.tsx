@@ -111,7 +111,13 @@ export function MyAdsPage() {
           {result.data.content.map((a) => (
             <AnzeigeCard key={a.id} anzeige={a}>
               <div className="mt-4 border-t pt-4">
-                <OwnActions id={a.id} status={a.status} />
+                  {me.data && (
+                      <OwnActions
+                          id={a.id}
+                          status={a.status}
+                          benutzerId={me.data.id}
+                      />
+                  )}
               </div>
             </AnzeigeCard>
           ))}

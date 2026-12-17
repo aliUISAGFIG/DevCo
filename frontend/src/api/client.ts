@@ -136,7 +136,17 @@ async function response(
             path,
         );
 
-        // Falsche Zugangsdaten und Gaststatus sind keine Session-Ablaufmeldung.
+        if (
+            result.status === 409 &&
+            details.code === 'SESSION_CHANGED'
+        ) {
+
+            window.dispatchEvent(
+                new Event('edameh:session-changed'),
+            );
+        }
+
+
         if (
             result.status === 401 &&
             !['/api/benutzer/ich', '/api/anmeldung'].includes(path)
@@ -146,7 +156,7 @@ async function response(
             );
         }
 
-        // Schreibende Anfragen werden niemals automatisch erneut gesendet.
+
         throw new ApiError(details);
     }
 
@@ -189,6 +199,30 @@ export const body = (
         ? {}
         : { body: JSON.stringify(value) }),
 });
+
+export function bodyFuerBenutzer(
+    method: string,
+    benutzerId: number,
+    value?: unknown,
+): RequestInit {
+
+    if (
+        !Number.isSafeInteger(benutzerId) ||
+        benutzerId <= 0
+    ) {
+        throw new Error(
+            'Kein gültiges Benutzerkonto ausgewählt.',
+        );
+    }
+
+    return {
+        ...body(method, value),
+
+        headers: {
+            'X-Edameh-Benutzer': String(benutzerId),
+        },
+    };
+}
 
 export async function jsonWithStatus<T>(
     path: string,

@@ -345,6 +345,33 @@ function handler(
             'Die Sicherheitsprüfung ist fehlgeschlagen. Bitte lade die Seite neu.',
         );
 
+      // Geschützte Schreibanfragen benötigen dieselbe
+      // Kontobindung wie im echten Backend.
+      const authAnfrage =
+          method === 'post' &&
+          (
+              suffix === '/anmeldung' ||
+              suffix === '/registrierung'
+          );
+
+      if (method !== 'get' && !authAnfrage) {
+
+        const benutzer = current();
+
+        const erwartet = request.headers.get(
+            'X-Edameh-Benutzer',
+        );
+
+        if (erwartet !== String(benutzer.id)) {
+
+          fail(
+              409,
+              'SESSION_CHANGED',
+              'Das Benutzerkonto hat sich geändert. Bitte lade die Seite neu.',
+          );
+        }
+      }
+
       return await action(request, params);
     } catch (e) {
       if (e instanceof Failure) {
@@ -367,7 +394,6 @@ function handler(
   });
 }
 
-// Normalisiert optionale DTO-Felder vor der Formularvalidierung.
 const adRequest = z.preprocess((value) => {
   const v = value as Record<string, unknown>;
 

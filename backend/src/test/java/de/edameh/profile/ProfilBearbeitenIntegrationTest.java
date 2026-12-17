@@ -29,8 +29,7 @@ import java.util.stream.Stream;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.springframework.security.test.web.servlet.request
-        .SecurityMockMvcRequestPostProcessors.authentication;
+import static de.edameh.testsupport.KontobindungsTesthilfe.authentication;
 import static org.springframework.test.web.servlet.request
         .MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result

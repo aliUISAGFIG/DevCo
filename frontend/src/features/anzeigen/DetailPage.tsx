@@ -29,6 +29,17 @@ import { OwnActions } from './OwnActions';
 import { StatusBadge } from './AnzeigeCard';
 
 export function DetailPage() {
+  const me = useMe();
+  const { id } = useParams();
+
+  return (
+      <DetailContent
+          key={`${me.data?.id ?? 'gast'}:${id}`}
+      />
+  );
+}
+
+function DetailContent() {
   const { id } = useParams();
 
   const result = useAnzeige(Number(id));
@@ -43,14 +54,27 @@ export function DetailPage() {
 
   // Startet eine Unterhaltung erst beim Versand der ersten Nachricht.
   const start = useMutation({
-    mutationFn: (text: string) =>
-        api.startConversation(Number(id), text),
+    mutationFn: ({
+                   anzeigenId,
+                   text,
+                   benutzerId,
+                 }: {
+      anzeigenId: number;
+      text: string;
+      benutzerId: number;
+    }) =>
+        api.startConversation(
+            anzeigenId,
+            text,
+            benutzerId,
+        ),
 
     onSuccess: async (data) => {
       await Promise.all([
         client.invalidateQueries({
           queryKey: ['unterhaltungen'],
         }),
+
         client.invalidateQueries({
           queryKey: ['profile'],
         }),
@@ -178,6 +202,7 @@ export function DetailPage() {
                         <OwnActions
                             id={a.id}
                             status={a.status}
+                            benutzerId={a.eigentuemer.id}
                             redirect
                         />
                       </>
@@ -363,7 +388,13 @@ export function DetailPage() {
                         !start.isPending &&
                         !bereitsVorhanden
                     ) {
-                      start.mutate(inhalt.trim());
+                      if (me.data) {
+                        start.mutate({
+                          anzeigenId: a.id,
+                          text: inhalt.trim(),
+                          benutzerId: me.data.id,
+                        });
+                      }
                     }
                   }}
               >

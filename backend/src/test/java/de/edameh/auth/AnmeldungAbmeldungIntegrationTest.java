@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+import static de.edameh.testsupport.KontobindungsTesthilfe.sitzungsHeader;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -104,6 +105,7 @@ public class AnmeldungAbmeldungIntegrationTest extends AbstractPostgresIntegrati
         // 6. Abmelden
         MvcResult logoutResult  = mvc.perform(
                         post("/api/abmeldung")
+                                .with(sitzungsHeader(jsessionId))
                                 .session(jsessionId)
                                 .cookie(logoutCsrfCookie)
                                 .header(
