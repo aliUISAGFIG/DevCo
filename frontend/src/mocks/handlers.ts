@@ -590,6 +590,31 @@ export const handlers = [
   handler('get', '/anzeigen', (request) => {
     const q = new URL(request.url).searchParams;
 
+    const typParameter = q.get('anzeigentyp');
+
+    const typ = typParameter
+        ? typParameter.trim()
+        : null;
+
+    if (
+        typ !== null &&
+        typ !== 'UNTERSTUETZUNG_GESUCHT' &&
+        typ !== 'PROJEKT_GESUCHT'
+    ) {
+
+      const meldung =
+          "Ungültiger Wert für den Parameter 'anzeigentyp'.";
+
+      throw new Failure(
+          400,
+          'VALIDATION_ERROR',
+          meldung,
+          {
+            anzeigentyp: meldung,
+          },
+      );
+    }
+
     const tech = (q.get('technologieIds') ?? '')
         .split(',')
         .filter(Boolean)
@@ -610,6 +635,9 @@ export const handlers = [
 
     rows = rows.filter(
         (a) =>
+
+            (!typ || a.anzeigentyp === typ) &&
+
             (!q.get('kategorieId') ||
                 a.kategorie.id === Number(q.get('kategorieId'))) &&
 

@@ -1,6 +1,7 @@
 package de.edameh.anzeige.controller;
 
 import de.edameh.anzeige.domain.Anzeigenstatus;
+import de.edameh.anzeige.domain.Anzeigentyp;
 import de.edameh.anzeige.domain.Arbeitsweise;
 import de.edameh.anzeige.dto.*;
 import de.edameh.anzeige.service.AnzeigeService;
@@ -50,6 +51,7 @@ public class AnzeigeController {
             @RequestParam(required = false) List<Long> technologieIds,
             @RequestParam(required = false) String standort,
             @RequestParam(required = false) Arbeitsweise arbeitsweise,
+            @RequestParam(required = false) Anzeigentyp anzeigentyp,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "erstelltAm,desc") String sort) {
@@ -62,7 +64,8 @@ public class AnzeigeController {
                 kategorieId,
                 technologieIds == null ? List.of() : technologieIds,
                 standort,
-                arbeitsweise
+                arbeitsweise,
+                anzeigentyp
         );
 
         return anzeigeService.oeffentlicheAnzeigen(benutzerId, filter, page, size, sort);

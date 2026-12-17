@@ -78,6 +78,19 @@ public final class AnzeigeSpecifications {
                         )
                 );
             }
+            if (filter.anzeigentyp() != null){
+
+                bedingungen.add(
+
+                        cb.equal(
+                                root.get("anzeigentyp"),
+                                filter.anzeigentyp()
+                        )
+
+                );
+
+
+            }
 
             // فیلتر متنی موقعیت مکانی
             if (hatText(filter.standort())) {

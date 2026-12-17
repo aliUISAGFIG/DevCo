@@ -1,5 +1,6 @@
 package de.edameh.anzeige.dto;
 
+import de.edameh.anzeige.domain.Anzeigentyp;
 import de.edameh.anzeige.domain.Arbeitsweise;
 
 import java.util.List;
@@ -9,7 +10,8 @@ public record AnzeigeFilter(
         Long kategorieId,
         List<Long> technologieIds,
         String standort,
-        Arbeitsweise arbeitsweise
+        Arbeitsweise arbeitsweise,
+        Anzeigentyp anzeigentyp
 
 ) {
 }

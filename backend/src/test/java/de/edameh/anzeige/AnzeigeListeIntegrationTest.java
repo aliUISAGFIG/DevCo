@@ -349,7 +349,8 @@ public class AnzeigeListeIntegrationTest extends AbstractPostgresIntegrationTest
             "size, xyz",
             "kategorieId, abc",
             "technologieIds, '1,abc'",
-            "arbeitsweise, INVALID"
+            "arbeitsweise, INVALID",
+            "anzeigentyp, INVALID"
     })
     void ungueltigerParametertypWirdAbgelehnt(String parameter, String wert) {
 
@@ -447,6 +448,155 @@ public class AnzeigeListeIntegrationTest extends AbstractPostgresIntegrationTest
                         .value(typ.name()));
     }
 
+    /**
+     * Prüft die Filterung nach Anzeigentyp in Kombination
+     * mit der Textsuche und den bestehenden Sichtbarkeitsregeln.
+     */
+    @ParameterizedTest
+    @EnumSource(Anzeigentyp.class)
+    @Transactional
+    void filtertNachAnzeigentyp(
+            Anzeigentyp typ
+    ) throws Exception {
+
+        Benutzer eigentuemer =
+                benutzerRepository.saveAndFlush(
+                        new Benutzer(
+                                UUID.randomUUID() + "@example.com",
+                                "TestHash",
+                                "TypfilterTester"
+                        )
+                );
+
+        var kategorie = kategorieRepository
+                .findAllByOrderByNameAsc()
+                .getFirst();
+
+        var technologie = technologieRepository
+                .findAllByOrderByNameAsc()
+                .getFirst();
+
+        String suchbegriff = "Typfilter-" + UUID.randomUUID();
+
+        Anzeigentyp andererTyp =
+                typ == Anzeigentyp.PROJEKT_GESUCHT
+                        ? Anzeigentyp.UNTERSTUETZUNG_GESUCHT
+                        : Anzeigentyp.PROJEKT_GESUCHT;
+
+        // Passende aktive Anzeige.
+        Anzeige passend = speichereTypAnzeige(
+                eigentuemer,
+                kategorie,
+                technologie,
+                suchbegriff + " Passend",
+                typ
+        );
+
+        // Aktive Anzeige mit einem anderen Typ.
+        speichereTypAnzeige(
+                eigentuemer,
+                kategorie,
+                technologie,
+                suchbegriff + " Anderer Typ",
+                andererTyp
+        );
+
+        // Geschlossene Anzeige mit passendem Typ.
+        Anzeige geschlossen = speichereTypAnzeige(
+                eigentuemer,
+                kategorie,
+                technologie,
+                suchbegriff + " Geschlossen",
+                typ
+        );
+
+        geschlossen.schliessen();
+
+        // Gelöschte Anzeige mit passendem Typ.
+        Anzeige geloescht = speichereTypAnzeige(
+                eigentuemer,
+                kategorie,
+                technologie,
+                suchbegriff + " Geloescht",
+                typ
+        );
+
+        geloescht.loeschen();
+
+        // Passender Typ, aber ein anderer Suchbegriff.
+        speichereTypAnzeige(
+                eigentuemer,
+                kategorie,
+                technologie,
+                "Unabhaengiges Softwareprojekt",
+                typ
+        );
+
+        anzeigeRepository.flush();
+
+        // Ohne Typfilter sind beide sichtbaren Anzeigen vorhanden.
+        mvc.perform(
+                        get("/api/anzeigen")
+                                .param("suchbegriff", suchbegriff)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+
+        // Mit Typfilter bleibt genau eine passende Anzeige.
+        mvc.perform(
+                        get("/api/anzeigen")
+                                .param("suchbegriff", suchbegriff)
+                                .param("anzeigentyp", typ.name())
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id")
+                        .value(passend.getId()))
+                .andExpect(jsonPath("$.content[0].anzeigentyp")
+                        .value(typ.name()));
+
+        // Eigene Anzeigen dürfen weiterhin nicht erscheinen.
+        var anmeldung =
+                UsernamePasswordAuthenticationToken.authenticated(
+                        new AngemeldeterBenutzer(eigentuemer.getId()),
+                        null,
+                        List.of()
+                );
+
+        mvc.perform(
+                        get("/api/anzeigen")
+                                .with(authentication(anmeldung))
+                                .param("suchbegriff", suchbegriff)
+                                .param("anzeigentyp", typ.name())
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    //--------------------------------------Hilfsmethoden-------------------------------------------------------------
+
+    private Anzeige speichereTypAnzeige(
+            Benutzer eigentuemer,
+            Kategorie kategorie,
+            Technologie technologie,
+            String titel,
+            Anzeigentyp typ
+    ) {
+
+        return anzeigeRepository.saveAndFlush(
+                new Anzeige(
+                        eigentuemer,
+                        kategorie,
+                        titel,
+                        "Diese Anzeige dient zur Prüfung des Typfilters.",
+                        typ,
+                        Projektstand.IN_ENTWICKLUNG,
+                        Set.of(Arbeitsweise.REMOTE),
+                        Set.of(technologie)
+                )
+        );
+    }
 
     private Anzeige anzeigeErsteller(Benutzer eigentuemer) {
 

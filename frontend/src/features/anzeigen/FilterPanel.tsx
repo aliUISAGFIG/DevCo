@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useCategories, useTechnologies } from '@/api/queries';
-import { arbeitsweisen, kategorieName } from '@/lib/labels';
+import {   anzeigentypen, arbeitsweisen, kategorieName, } from '@/lib/labels';
 import { Field, Input, MultiSelect } from '@/components/shared/common';
 import { Button } from '@/components/ui/button';
 export function FilterPanel({
@@ -23,6 +23,30 @@ export function FilterPanel({
           Zurücksetzen
         </button>
       </div>
+        {/* Filter für den Anzeigentyp */}
+        <Field
+            id={`${id}-anzeigentyp`}
+            label="Anzeigentyp"
+        >
+            <select
+                id={`${id}-anzeigentyp`}
+                className="field"
+                value={params.get('anzeigentyp') ?? ''}
+                onChange={(e) =>
+                    update('anzeigentyp', e.target.value)
+                }
+            >
+                <option value="">
+                    Alle Anzeigentypen
+                </option>
+
+                {Object.entries(anzeigentypen).map(([v, l]) => (
+                    <option key={v} value={v}>
+                        {l}
+                    </option>
+                ))}
+            </select>
+        </Field>
       <Field id={`${id}-kategorie`} label="Kategorie">
         <select
           id={`${id}-kategorie`}

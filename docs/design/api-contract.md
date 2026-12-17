@@ -6,9 +6,9 @@ Dieses Dokument ist die **verbindliche Source of Truth** für die REST-API des M
 
 **Basis-Pfad:** `/api`
 
-Stand 2026-12-16: Aktuelle Quellcodebasis `Edameh Projekt(20261215-212655).zip` (Docker- und TLS-Infrastruktur vorhanden; die nachträglich lokal vorgenommene IPAM-Korrektur ist nicht in diesem Archiv verifiziert). Die zuvor gelesenen Berichte aus `Edameh Projekt(20261214-162804).zip` enthielten 253 erfolgreiche Backend-Tests in 35 Klassen und sieben Vitest-Dateien ohne Fehlschlag. Keine neuen Testberichte oder eigene Neuausführung in dieser Runde.
+Stand 2026-12-16: Direkt gelesene Quellcodebasis `Edameh Projekt(20261216-134058).zip`. TLS-IPAM-Korrektur sowie 15.1 und 15.2 A sind im Archiv vorhanden. 35 Surefire-XML-Berichte: 255 Tests ohne Failure, Error oder Skip. Vitest-Cache 5.0.2: acht aufgefuehrte Dateien mit `failed: false`, keine vollstaendige Fallzahl. `anzeige-listen.test.tsx` liegt als Quellcode vor, ohne separaten Cache-Eintrag. 15.1 (inkl. Commit) und 15.2 A laut Entwickler erfolgreich; keine eigene Neuausfuehrung. 15.2 B ist der nachstehende Zielvertrag, noch nicht im Archiv implementiert oder abgenommen.
 
-Backend-Review 12.4 und die CSRF-Cookie-Korrektur aus Integration 13.1 sind vorhanden. Die Frontend-Nutzung der Nachrichten-Endpunkte aus 13.2 ist implementiert und automatisiert getestet. **Die reale Browserprüfung 13.3 A mit zwei unabhängigen Sessions wurde vom Entwickler vollständig als erfolgreich bestätigt** (Registrierung/Anmeldung, erster Kontakt, Nachrichten in beiden Richtungen, Ungelesen-Zähler, Lesestatus nach Aktualisierung, Wiederöffnung, Reload und Ab-/Anmeldung). Es liegt kein neuer eigener Testlauf vor. Die vollständige Browserabnahme 13.3 B (Pagination, Scrollposition, Profil/Anzeigen/Filter, Gäste-/Drittbenutzerzugriff, Fehlerbehandlung, mobile Darstellung sowie Schließen/Soft Delete) ist in der jüngsten Rückmeldung nicht ausdrücklich bestätigt. Schritt 14.1 ist laut Entwickler erfolgreich. Schritt 14.2 A ist laut jüngster allgemeiner Erfolgsmeldung des Entwicklers lokal abgenommen; Teilnachweise durch frühere Logs (Build, Containerstart nach IPAM-Korrektur, Caddy-Validierung, Spring-Start und HTTPS-GET 200), keine unabhängige Neuausführung oder neue Einzelprotokolle. Seit 2026-12-16 ist Edameh ausschließlich als Portfolio-Projekt mit lokalem Docker-/TLS-Stack vorgesehen; kein VPS-Kauf, keine Domain und kein öffentliches Webhosting. Schritt 15.1: additive Erweiterung der beiden Anzeigenlisten um `anzeigentyp` zur Vermeidung von N+1 HTTP-Detailabrufen. Die unten dokumentierte Erweiterung ist die Zielversion des vorbereiteten Patches, nicht im letzten ZIP enthalten und noch nicht durch einen neuen Testlauf bestätigt. Alle anderen HTTP-Endpunkte, Datenbank-Schema, Validierungen und Zugriffsregeln bleiben unverändert. Weitere individuelle Produktwünsche sind noch nicht festgelegt. Konkrete Anleitungen, offene Prüfungen und Änderungsmanagement in `PROJECT_CONTEXT.md`.
+Backend-Review 12.4 und die CSRF-Cookie-Korrektur aus Integration 13.1 sind vorhanden. Die Frontend-Nutzung der Nachrichten-Endpunkte aus 13.2 ist implementiert und automatisiert getestet. **Die reale Browserprüfung 13.3 A mit zwei unabhängigen Sessions wurde vom Entwickler vollständig als erfolgreich bestätigt** (Registrierung/Anmeldung, erster Kontakt, Nachrichten in beiden Richtungen, Ungelesen-Zähler, Lesestatus nach Aktualisierung, Wiederöffnung, Reload und Ab-/Anmeldung). Es liegt kein neuer eigener Testlauf vor. Die vollständige Browserabnahme 13.3 B (Pagination, Scrollposition, Profil/Anzeigen/Filter, Gäste-/Drittbenutzerzugriff, Fehlerbehandlung, mobile Darstellung sowie Schließen/Soft Delete) ist in der jüngsten Rückmeldung nicht ausdrücklich bestätigt. Schritt 14.1 ist laut Entwickler erfolgreich. Schritt 14.2 A ist laut jüngster allgemeiner Erfolgsmeldung des Entwicklers lokal abgenommen; Teilnachweise durch frühere Logs (Build, Containerstart nach IPAM-Korrektur, Caddy-Validierung, Spring-Start und HTTPS-GET 200), keine unabhängige Neuausführung oder neue Einzelprotokolle. Seit 2026-12-16 ist Edameh ausschließlich als Portfolio-Projekt mit lokalem Docker-/TLS-Stack vorgesehen; kein VPS-Kauf, keine Domain und kein öffentliches Webhosting. Schritt 15.1: additive Erweiterung der beiden Anzeigenlisten um `anzeigentyp` zur Vermeidung von N+1 HTTP-Detailabrufen. Die Erweiterung ist im aktuellen ZIP vorhanden und laut Entwickler abgenommen. 15.2 A synchronisiert Sitzungswechsel zwischen Tabs; 15.2 B ergaenzt als Zielvertrag eine Pflicht-Kontobindung fuer geschuetzte Schreibrequests. Datenbankschema, Endpoint-Pfade, JSON-DTOs und fachliche Zugriffsregeln bleiben unveraendert. Weitere individuelle Produktwünsche sind noch nicht festgelegt. Konkrete Anleitungen, offene Prüfungen und Änderungsmanagement in `PROJECT_CONTEXT.md`.
 
 ---
 
@@ -27,6 +27,26 @@ Das MVP verwendet serverseitige Sessions.
 * Frontend-Requests verwenden `credentials: "include"`.
 
 JWT ist im MVP nicht vorgesehen.
+
+### 1.1.1 Sitzungssynchronisierung (15.2 A, laut Entwickler abgenommen)
+
+- Der Server bleibt die massgebliche Quelle fuer den Authentifizierungszustand. Ein zufaelliger localStorage-Wert `edameh:session-change` meldet erfolgreiche Anmeldung, Registrierung und Abmeldung an andere Tabs desselben Origins. Keine Benutzerdaten oder Tokens in localStorage. Andere Tabs laden neu; Fokus/Visibility pruefen die Sitzung ueber `GET /api/benutzer/ich`, BFCache-Wiederherstellung und Session-Ablauf werden behandelt. Mock-Sitzungen bleiben tablokal.
+
+### 1.1.2 Kontobindung fuer Schreibrequests (15.2 B, Implementierungsanleitung 2026-12-17; Abnahme offen)
+
+Jede authentifizierungspflichtige zustandsaendernde Anfrage unter `/api/**` muss neben dem gueltigen Session-Cookie und CSRF-Header genau einen erwarteten Konto-Header enthalten:
+
+```http
+X-Edameh-Benutzer: 42
+```
+
+Wert: genau einmal die kanonische positive dezimale Darstellung der Benutzer-ID aus der UI, die die Aktion ausgeloest hat (Frontend: positive sichere JavaScript-Ganzzahl); keine Session-ID, kein Secret, kein Authentifizierungsnachweis. Ausnahmen: GET, HEAD, OPTIONS sowie POST `/api/anmeldung` und `/api/registrierung`. Die erwartete ID wird nicht durch einen neuen Abruf der aktuellen Cookie-Identitaet ersetzt. Die API vergleicht den Header erst nach bestehendem CSRF-/Authentifizierungs-/Autorisierungsfilter mit `AngemeldeterBenutzer.id()`; die fachliche Identitaet stammt weiterhin ausschliesslich aus dem Principal.
+
+Betroffen: POST `/api/abmeldung`, PUT `/api/profile/ich`, POST `/api/anzeigen`, PUT und DELETE `/api/anzeigen/{id}`, POST `/api/anzeigen/{id}/schliessen`, POST `/api/anzeigen/{id}/unterhaltungen`, POST `/api/unterhaltungen/{id}/nachrichten`, PATCH `/api/unterhaltungen/{id}/gelesen`. Kein neuer JSON-Body und kein neuer Endpoint. Die Header-Pflicht gilt global auch fuer die nachfolgenden Endpoint-Beschreibungen; deren bisherige Erfolgs- und fachliche Fehlercodes bleiben unveraendert.
+
+Fehlender, ungueltiger, doppelter oder abweichender Header bei authentifizierter Anfrage: HTTP `409 Conflict`, `code: SESSION_CHANGED`, `message: Das Benutzerkonto hat sich geaendert. Bitte lade die Seite neu.` (im Code mit deutschen Umlauten), `fieldErrors: {}`. Der Controller wird nicht ausgefuehrt. Ohne Session und mit gueltigem CSRF bleibt 401, fehlender/ungueltiger CSRF bleibt 403. Mit korrekter ID greifen die bisherigen fachlichen Validierungen und Rechtepruefungen. Kein erneutes Senden nach 409; Client meldet `edameh:session-changed` und laedt den betroffenen Tab einmalig neu. Keine zusaetzliche Broadcast-Meldung an andere Tabs aufgrund dieses Konflikts. Alte Entwuerfe des betroffenen Tabs gehen dabei verloren. Andere fachliche 409-Codes werden nicht als Sitzungswechsel behandelt. CORS-Allow-Headers enthalten zusaetzlich `X-Edameh-Benutzer`. Der ungenutzte Spring-Security-Standard-Logout `/logout` wird deaktiviert, damit nur der bestehende kontrollierte Endpoint `POST /api/abmeldung` die Abmeldung ausfuehrt.
+
+Grenzen: keine Unterscheidung zweier Sessions desselben Kontos; konkurrierende Login-/Logout-Operationen sind nicht vollstaendig serialisiert; bereits autorisierte laufende Requests werden nicht rueckwirkend abgebrochen. Keine Authentifizierung per Header, kein Ersatz fuer CSRF, Ressourcenautorisierung oder XSS-Schutz; private GET-/Cache-Isolation bleibt separat zu pruefen. Neue Frontend- und Backend-Fassung gemeinsam ausrollen bzw. lokal neu bauen. Alte direkte Schreibrequests, Skripte und Postman-Collections muessen nach Implementierung den Header enthalten.
 
 ### 1.2 CSRF
 
@@ -99,6 +119,7 @@ Typische Codes:
 * `EMAIL_ALREADY_EXISTS`
 * `INVALID_CREDENTIALS`
 * `ADVERTISEMENT_CLOSED`
+* `SESSION_CHANGED` (HTTP 409, fehlende oder unpassende Kontobindung; Zielvertrag 15.2 B)
 * `RATE_LIMIT_EXCEEDED` (HTTP 429 für Auth-Anfragen bei aktivierter Begrenzung)
 
 ### 1.5 Authentifizierungs-Rate-Limiting (Review 12.3 – implementiert)
@@ -460,7 +481,7 @@ Bei mehreren `technologieIds` muss eine Anzeige **alle** ausgewählten Technolog
 }
 ```
 
-**15.1 – additiver Listenvertrag (Patch erstellt, Abnahme offen):** Jeder Listeneintrag enthält `anzeigentyp` als nicht-nullbaren Enum (`UNTERSTUETZUNG_GESUCHT` oder `PROJEKT_GESUCHT`). Der Wert kommt direkt aus `Anzeige`. Ein Detailrequest ist für die Darstellung einer Karte nicht erforderlich.
+**15.1 – additiver Listenvertrag (implementiert, laut Entwickler abgenommen):** Jeder Listeneintrag enthält `anzeigentyp` als nicht-nullbaren Enum (`UNTERSTUETZUNG_GESUCHT` oder `PROJEKT_GESUCHT`). Der Wert kommt direkt aus `Anzeige`. Ein Detailrequest ist für die Darstellung einer Karte nicht erforderlich.
 
 ### Sichtbarkeitsregeln
 
@@ -608,7 +629,7 @@ Optionale Parameter:
   - erstelltAm,asc
   - erstelltAm,desc
 - Die ID dient als zweites Sortierkriterium.
-Damit enthält die Response alle Daten, die die aktuelle „Meine Anzeigen“-UI pro Zeile benötigt. 15.1 (Patch erstellt, Abnahme offen): `anzeigentyp` ist auch hier ein nicht-nullbarer Enum mit denselben Werten wie in der öffentlichen Liste. Eigene Karten behalten ihre Statusanzeige; kein Detailrequest allein zur Kartendarstellung.
+Damit enthält die Response alle Daten, die die aktuelle „Meine Anzeigen“-UI pro Zeile benötigt. 15.1 (implementiert, laut Entwickler abgenommen): `anzeigentyp` ist auch hier ein nicht-nullbarer Enum mit denselben Werten wie in der öffentlichen Liste. Eigene Karten behalten ihre Statusanzeige; kein Detailrequest allein zur Kartendarstellung.
 
 ---
 
@@ -920,6 +941,6 @@ Die folgenden Elemente der Mockups besitzen im MVP bewusst keinen funktionalen B
 Das Frontend soll diese Elemente für die erste Version ausblenden oder deaktiviert darstellen. Es darf dafür keine nicht dokumentierten Endpoints erfinden.
 
 
-### Änderungsmanagement vor Veröffentlichung (nach 14.3, vor 14.4)
+### Aenderungsmanagement vor dem Portfolio-Release (historischer Serverplan nicht im aktuellen Umfang)
 
 Dieser Vertrag bleibt die verbindliche Basis für die aktuelle Implementierung. Die geplante Produktüberarbeitung selbst führt noch keine neuen fachlichen Endpoints oder DTOs ein. Rein visuelle Änderungen benötigen keine Vertragsänderung. Bei neuen oder geänderten Funktionen werden Geschäftsregeln, Autorisierung, Validierung, Fehlercodes und gegebenenfalls DB-Migrationen vor der Implementierung abgestimmt; Backend, Frontend und Mock-API werden gemeinsam angepasst und getestet. Die bisherigen MVP-Grenzen gelten, bis eine konkrete Erweiterung ausdrücklich beschlossen ist. Die Freigabe erfolgt erst nach erneuter End-to-End-Abnahme und den offenen Sicherheits-/Betriebsprüfungen.
