@@ -1,30 +1,38 @@
 import {
+    Fragment,
     useEffect,
     useLayoutEffect,
     useMemo,
     useRef,
 } from 'react';
-import {Link} from 'react-router';
+
+import { Link } from 'react-router';
+
 import {
     useMutation,
     useQuery,
     useQueryClient,
 } from '@tanstack/react-query';
-import {useForm} from 'react-hook-form';
-import {zodResolver} from '@hookform/resolvers/zod';
-import {ArrowUpRight, Check, CheckCheck, Send} from 'lucide-react';
-import {motion} from 'motion/react';
-import {toast} from 'sonner';
-import {api} from '@/api/endpoints';
-import {useConversations, useMe, useMessages} from '@/api/queries';
-import {ApiError} from '@/api/client';
-import {nachrichtSchema} from '@/lib/validation';
-import {applyFormError} from '@/lib/form-errors';
-import {datum} from '@/lib/labels';
-import {cn} from '@/lib/utils';
-import {Avatar, ErrorState, Skeleton} from '@/components/shared/common';
-import {Button} from '@/components/ui/button';
-import type {Nachricht, UnterhaltungVorschau} from '@/types/api';
+
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ArrowUpRight, Check, CheckCheck, Send } from 'lucide-react';
+import { motion } from 'motion/react';
+
+import { api } from '@/api/endpoints';
+import { useConversations, useMe, useMessages } from '@/api/queries';
+import { ApiError } from '@/api/client';
+import { nachrichtSchema } from '@/lib/validation';
+import { applyFormError } from '@/lib/form-errors';
+import { datum } from '@/lib/labels';
+import { cn } from '@/lib/utils';
+import { Avatar, ErrorState, Skeleton } from '@/components/shared/common';
+import { Button } from '@/components/ui/button';
+
+import type {
+    Nachricht,
+    UnterhaltungVorschau,
+} from '@/types/api';
 
 export function Conversation({
                                  id,
@@ -33,6 +41,7 @@ export function Conversation({
     id: number;
     preview?: UnterhaltungVorschau;
 }) {
+
     const me = useMe();
     const client = useQueryClient();
 
@@ -44,11 +53,14 @@ export function Conversation({
     } | null>(null);
 
     const naheAmEnde = useRef(true);
+
     const letzteId = useRef<number | undefined>(undefined);
+
     const zumEndeScrollen = useRef(false);
 
     const letzterLeseversuch = useRef<string | null>(null);
 
+    // Prüft den Zugriff auf die aktuelle Unterhaltung.
     const access = useQuery({
         queryKey: ['unterhaltungen', 'access', id],
 
@@ -64,20 +76,21 @@ export function Conversation({
 
     const messages = useMessages(
         id,
-        !!me.data && access.isSuccess && !access.isFetching,
+        !!me.data &&
+        access.isSuccess &&
+        !access.isFetching,
     );
 
-    // Verwendet denselben Cache wie das Postfach,
-    // auch für ungelesene ältere Seiten.
+    // Verwendet denselben Cache wie das Postfach.
     const inbox = useConversations(
         !!me.data && access.isSuccess,
     );
 
     const nachrichten = useMemo(() => {
+
         const eindeutig = new Map<number, Nachricht>();
 
-        // Ältere Seiten zuerst; neuere Seiten dürfen
-        // überlappende Werte ersetzen.
+        // Ältere Seiten zuerst; neuere Werte ersetzen Überlappungen.
         for (
             const seite of [...(messages.data?.pages ?? [])].reverse()
             ) {
@@ -87,15 +100,17 @@ export function Conversation({
         }
 
         return [...eindeutig.values()];
+
     }, [messages.data]);
 
     const markRead = useMutation({
+
         mutationFn: (benutzerId: number) =>
             api.readMessages(id, benutzerId),
 
         onSuccess: async () => {
-            // Liest den tatsächlichen Serverzustand erneut,
-            // statt ihn zu erraten.
+
+            // Nach Erfolg den tatsächlichen Serverzustand erneut laden.
             await Promise.all([
                 client.invalidateQueries({
                     queryKey: ['nachrichten', id],
@@ -160,8 +175,7 @@ export function Conversation({
             return;
         }
 
-        // Wiederholt denselben fehlgeschlagenen
-        // Versuch nicht automatisch.
+        // Verhindert automatische Wiederholungen desselben Fehlers.
         if (letzterLeseversuch.current === leseSnapshot) {
             return;
         }
@@ -179,7 +193,9 @@ export function Conversation({
         benutzerId,
     ]);
 
+    // Erhält die Scrollposition beim Laden älterer Nachrichten.
     useLayoutEffect(() => {
+
         const element = verlauf.current;
 
         if (!element || nachrichten.length === 0) return;
@@ -187,7 +203,8 @@ export function Conversation({
         if (scrollAnker.current) {
 
             if (!messages.isFetchingNextPage) {
-                const {oben, hoehe} = scrollAnker.current;
+
+                const { oben, hoehe } = scrollAnker.current;
 
                 element.scrollTop =
                     oben + element.scrollHeight - hoehe;
@@ -203,6 +220,7 @@ export function Conversation({
                 naheAmEnde.current
             )
         ) {
+
             element.scrollTop = element.scrollHeight;
 
             zumEndeScrollen.current = false;
@@ -237,7 +255,7 @@ export function Conversation({
 
     const form = useForm<{ inhalt: string }>({
         resolver: zodResolver(nachrichtSchema),
-        defaultValues: {inhalt: ''},
+        defaultValues: { inhalt: '' },
     });
 
     async function submit(data: { inhalt: string }) {
@@ -247,6 +265,7 @@ export function Conversation({
         const kontoId = me.data.id;
 
         try {
+
             await api.sendMessage(
                 id,
                 data.inhalt,
@@ -269,9 +288,12 @@ export function Conversation({
                 }),
             ]);
 
-            toast.success('Nachricht wurde gesendet.');
+            // Kein Erfolgstoast: Die gesendete Nachricht
+            // ist bereits im Nachrichtenverlauf sichtbar.
 
         } catch (e) {
+
+            // Bei einem Versandfehler bleibt die Eingabe erhalten.
             applyFormError(e, form.setError);
         }
     }
@@ -285,7 +307,7 @@ export function Conversation({
         access.error ||
         zugriffVerweigert ||
         (messages.error && !messages.data)
-    )
+    ) {
         return (
             <div className="w-full overflow-y-auto p-5">
                 <ErrorState
@@ -298,8 +320,9 @@ export function Conversation({
                 />
             </div>
         );
+    }
 
-    if (!me.isPending && !me.data)
+    if (!me.isPending && !me.data) {
         return (
             <ErrorState
                 error={new ApiError({
@@ -312,28 +335,34 @@ export function Conversation({
                 })}
             />
         );
+    }
 
     if (
         me.isPending ||
         access.isPending ||
         access.isFetching ||
         messages.isPending
-    )
+    ) {
         return (
             <div className="w-full overflow-y-auto p-5">
-                <Skeleton/>
+                <Skeleton />
             </div>
         );
+    }
 
     return (
-        <div className="flex min-h-0 w-full flex-col">
+        <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
 
-            <header className="flex shrink-0 flex-wrap items-center gap-3 border-b p-4 sm:p-5">
+            {/* Fester Gesprächskopf. */}
+            <header className="flex shrink-0 flex-wrap items-center gap-3 border-b bg-card p-3 sm:px-5 sm:py-4">
+
                 {preview && (
                     <>
-                        <Avatar name={preview.anderePerson.anzeigename}/>
+
+                        <Avatar name={preview.anderePerson.anzeigename} />
 
                         <div className="min-w-0 flex-1">
+
                             <Link
                                 className="text-sm font-semibold hover:text-primary"
                                 to={`/profile/${preview.anderePerson.id}`}
@@ -344,6 +373,7 @@ export function Conversation({
                             <p className="mt-1 truncate text-xs text-muted-foreground">
                                 {preview.anzeige.titel}
                             </p>
+
                         </div>
 
                         <Link
@@ -351,17 +381,21 @@ export function Conversation({
                             aria-label="Anzeige ansehen"
                             className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-xs text-primary hover:bg-accent"
                         >
-                            Anzeige
-                            <ArrowUpRight size={17}/>
+                            Anzeige ansehen
+                            <ArrowUpRight size={17} />
                         </Link>
+
                     </>
                 )}
+
             </header>
 
+            {/* Nur der Nachrichtenverlauf ist scrollbar. */}
             <div
-                className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain [overflow-anchor:none] bg-background/50 p-4 md:p-7"
+                className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain [overflow-anchor:none] bg-background/50 px-3 py-5 sm:px-6 lg:px-8"
                 ref={verlauf}
                 onScroll={(event) => {
+
                     const element = event.currentTarget;
 
                     naheAmEnde.current =
@@ -375,7 +409,7 @@ export function Conversation({
             >
 
                 {messages.hasNextPage && (
-                    <div className="flex flex-col items-center gap-2">
+                    <div className="flex shrink-0 flex-col items-center gap-2">
 
                         <Button
                             type="button"
@@ -402,65 +436,106 @@ export function Conversation({
                     </div>
                 )}
 
-                {nachrichten.map((m) => {
+                {nachrichten.map((m, index) => {
+
                     const own = m.absender.id === me.data?.id;
 
+                    const tag = datum(
+                        m.gesendetAm,
+                        'yyyy-MM-dd',
+                    );
+
+                    const vorher = nachrichten[index - 1];
+
+                    const neuerTag =
+                        !vorher ||
+                        datum(vorher.gesendetAm, 'yyyy-MM-dd') !== tag;
+
                     return (
-                        <motion.article
-                            initial={{opacity: 0, y: 3}}
-                            animate={{opacity: 1, y: 0}}
-                            transition={{duration: 0.18}}
-                            key={m.id}
-                            className={cn(
-                                'max-w-[88%] sm:max-w-[78%]',
-                                own ? 'ml-auto' : 'mr-auto',
+                        <Fragment key={m.id}>
+
+                            {/* Datumsanzeige beim Wechsel des Kalendertages. */}
+                            {neuerTag && (
+                                <div className="flex shrink-0 justify-center">
+                                    <time
+                                        dateTime={tag}
+                                        className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground"
+                                    >
+                                        {datum(m.gesendetAm, 'dd. MMMM yyyy')}
+                                    </time>
+                                </div>
                             )}
-                        >
-                            <p
+
+                            <motion.article
+                                initial={{ opacity: 0, y: 3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.18 }}
                                 className={cn(
-                                    'mb-1.5 text-[11px] text-muted-foreground',
-                                    own && 'text-right',
+                                    'flex w-full min-w-0 shrink-0 items-start gap-2 sm:gap-3',
+                                    own && 'flex-row-reverse',
                                 )}
                             >
-                                {own ? 'Du' : m.absender.anzeigename}
-                            </p>
 
-                            <p
-                                className={cn(
-                                    'whitespace-pre-wrap break-words rounded-xl px-4 py-3 text-sm',
-                                    own
-                                        ? 'rounded-br-sm bg-primary text-primary-foreground'
-                                        : 'rounded-bl-sm border bg-card',
-                                )}
-                            >
-                                {m.inhalt}
-                            </p>
+                                {/* Avatar des Absenders. */}
+                                <Avatar name={m.absender.anzeigename} />
 
-                            <div
-                                className={cn(
-                                    'mt-1.5 flex items-center gap-1 text-[10px] text-muted-foreground',
-                                    own && 'justify-end',
-                                )}
-                            >
-                                <time dateTime={m.gesendetAm}>
-                                    {datum(m.gesendetAm, 'dd. MMM · HH:mm')}
-                                </time>
+                                <div className="min-w-0 max-w-[80%] sm:max-w-[74%]">
 
-                                {own &&
-                                    (m.gelesen ? (
-                                        <>
-                                            <CheckCheck size={13}/>
-                                            Gelesen
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Check size={13}/>
-                                            Gesendet
-                                        </>
-                                    ))}
-                            </div>
+                                    <div
+                                        className={cn(
+                                            'mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground',
+                                            own && 'justify-end',
+                                        )}
+                                    >
 
-                        </motion.article>
+                    <span className="font-medium text-foreground">
+                      {own
+                          ? 'Du'
+                          : m.absender.anzeigename}
+                    </span>
+
+                                        <time dateTime={m.gesendetAm}>
+                                            {datum(m.gesendetAm, 'HH:mm')}
+                                        </time>
+
+                                    </div>
+
+                                    {/* Unterschiedliche Farben für eigene und fremde Nachrichten. */}
+                                    <p
+                                        className={cn(
+                                            'whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl px-4 py-3 text-sm text-foreground',
+                                            own
+                                                ? 'rounded-tr-sm bg-accent'
+                                                : 'rounded-tl-sm bg-muted',
+                                        )}
+                                    >
+                                        {m.inhalt}
+                                    </p>
+
+                                    {/* Lesestatus ausschließlich für eigene Nachrichten. */}
+                                    {own && (
+                                        <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
+
+                                            {m.gelesen ? (
+                                                <>
+                                                    <CheckCheck size={13} />
+                                                    Gelesen
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Check size={13} />
+                                                    Gesendet
+                                                </>
+                                            )}
+
+                                        </div>
+                                    )}
+
+                                </div>
+
+                            </motion.article>
+
+                        </Fragment>
                     );
                 })}
 
@@ -488,9 +563,11 @@ export function Conversation({
                         benutzerId === undefined
                     }
                     onClick={() => {
+
                         if (benutzerId === undefined) return;
 
                         letzterLeseversuch.current = leseSnapshot;
+
                         mark(benutzerId);
                     }}
                 >
@@ -499,23 +576,25 @@ export function Conversation({
                 </button>
             )}
 
+            {/* Die Nachrichteneingabe bleibt am unteren Rand. */}
             <form
                 noValidate
                 onSubmit={form.handleSubmit(submit)}
-                className="shrink-0 border-t p-4"
+                className="shrink-0 border-t bg-card p-3 sm:p-4"
             >
+
                 <label htmlFor="inhalt" className="sr-only">
                     Nachricht
                 </label>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="flex min-w-0 items-end gap-2 sm:gap-3">
 
           <textarea
               id="inhalt"
               rows={2}
               maxLength={2000}
               placeholder="Schreib eine Nachricht …"
-              className="field min-h-16 max-h-40 flex-1 resize-y"
+              className="field min-h-11 max-h-32 flex-1 resize-none"
               aria-invalid={!!form.formState.errors.inhalt}
               aria-describedby={
                   form.formState.errors.inhalt ||
@@ -538,13 +617,14 @@ export function Conversation({
                         }
                         className="mb-0.5 self-end"
                     >
-                        <Send/>
+                        <Send />
 
                         <span>
               {form.formState.isSubmitting
                   ? 'Wird gesendet …'
                   : 'Senden'}
             </span>
+
                     </Button>
 
                 </div>
@@ -569,6 +649,7 @@ export function Conversation({
                 </p>
 
             </form>
+
         </div>
     );
 }

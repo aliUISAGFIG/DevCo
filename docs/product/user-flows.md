@@ -155,27 +155,33 @@ Ergebnis vorhanden?
 
 ## Flow 4 – Kontakt aufnehmen und Nachrichten schreiben
 
+Ziel-UI ab Schritt 15.3 B.2 (korrigierte Anforderung, Implementierung und Abnahme offen):
+
 ```text
-Nutzer befindet sich auf fremden Anzeigendetails
+Nutzer klickt „Nachricht senden“ auf fremder aktiver Anzeigenkarte oder Anzeigendetails
   ↓
-Nachricht senden
+SPA-Route /nachrichten/neu/{anzeigenId}
   ↓
 Angemeldet?
-  ├─ Nein → Anmelden → zurück zur ausgewählten Anzeige
+  ├─ Nein → Anmeldung → zurück zum Chat-Einstieg
   └─ Ja
        ↓
-Anzeige ACTIVE und nicht gelöscht?
-  ├─ Nein → Start-Endpoint nicht verwenden; bei Aufruf immer 409 Conflict
-  └─ Ja
+Anzeige und Postfach prüfen (kein Start-POST)
+  ├─ Eigene / unzugängliche Anzeige → kein Start
+  ├─ Bestehende Unterhaltung → /nachrichten/{id}
+  └─ Fremde aktive Anzeige ohne Unterhaltung
        ↓
-Besteht Unterhaltung für diese Anzeige + diesen Interessenten?
-  ├─ Ja → bestehende Unterhaltung öffnen
-  └─ Nein → Unterhaltung erstellen
-               ↓
-           Unterhaltung öffnen
-               ↓
-           Textnachricht senden
+Chat-Entwurf im Postfach öffnen (auch bei leerem Postfach)
+       ↓
+Erste Nachricht im Chat verfassen und Senden (CSRF + Kontobindung)
+       ↓
+POST /api/anzeigen/{anzeigeId}/unterhaltungen
+  ├─ 201 → Unterhaltung und erste Nachricht atomar erstellt → /nachrichten/{id}
+  ├─ 200 → bereits vorhanden, keine erneute Nachricht → Hinweis und Link
+  └─ Fehler → Entwurf behalten, kein automatisches Wiederholen
 ```
+
+Kein Eingabefeld auf der Anzeige, kein Kontakt-Dialog. Nur der Versand erzeugt eine Unterhaltung. Bei einer zwischenzeitlich entstandenen Unterhaltung (200) bleibt der Entwurf sichtbar und kopierbar. Der Benutzer entscheidet selbst, ob er ihn im bestehenden Gespräch versendet. Beim Laden oder Fehler der Unterhaltungsliste ist der Versand gesperrt. Die HTTP- und Geschäftsregeln ändern sich nicht.
 
 ### Geschäftsregeln
 

@@ -27,7 +27,7 @@ Für Gäste werden geschützte Aktionen auf Anmeldung/Registrierung umgeleitet.
 
 Angemeldete Benutzer sehen in der öffentlichen Anzeigenliste keine eigenen Anzeigen.
 
-In Anzeigenlisten erscheinen eigene Anzeigen nur unter „Meine Anzeigen“. Für den Detailabruf gelten die Regeln aus Abschnitt 5.
+In Anzeigenlisten erscheinen eigene Anzeigen nur unter „Meine Anzeigen“. Für den Detailabruf gelten die Regeln aus Abschnitt 5. Ziel ab 15.3 B.2: Auf fremden aktiven öffentlichen Karten zusätzlich zu Details ein Button „Nachricht senden“, der direkt in den Chat-Bereich führt; kein Textfeld auf der Karte. Eigene Karten erhalten keine Kontaktaktion.
 
 ## 4\. Meine Anzeigen
 
@@ -60,13 +60,15 @@ Zugriff:
 ### Gast
 
 * Details nur bei `ACTIVE`, nicht gelöschten Anzeigen sichtbar
-* „Jetzt anmelden“
-* „Registrieren“
+* „Nachricht senden“ führt über die geschützte SPA-Route zur Anmeldung mit Rücksprung zum Chat-Einstieg.
 
 ### Angemeldeter Benutzer bei fremder Anzeige
 
-* „Nachricht senden“ über den Start-Endpoint nur bei `ACTIVE`, nicht gelöschten Anzeigen
-* Bei `CLOSED` können berechtigte Teilnehmer ihre bestehende Unterhaltung direkt über die Unterhaltungs-Endpunkte öffnen.
+* Ziel-UI ab 15.3 B.2 (korrigierte Anforderung, Umsetzung/Abnahme offen): ausschließlich Link-Button „Nachricht senden“ auf aktiven fremden Anzeigen, keine Nachrichteneingabe auf der Anzeige und kein Kontakt-Dialog.
+* SPA-Route `/nachrichten/neu/:anzeigenId` öffnet die Gesprächsansicht im bestehenden Postfach. Bereits bekannte Unterhaltung direkt öffnen; sonst nur lokaler Entwurf mit Empfänger, Anzeige und Eingabe unten, auch bei leerem Postfach. Kein Start-POST beim Öffnen oder Tippen.
+* Start-Endpoint nur bei `ACTIVE`, nicht gelöschten Anzeigen, nachdem die Unterhaltungsliste erfolgreich geprüft wurde und keine bestehende Unterhaltung bekannt ist. Nachricht 1–2000 Zeichen nach Trimmen, Zeichenzähler und deaktivierter Versand bei leerer Eingabe, laufender Prüfung/Mutation oder Ladefehler der Unterhaltungsliste.
+* Bei `201` zur echten Unterhaltung navigieren; bei `200` ausdrücklich darauf hinweisen, dass keine erneute Nachricht gesendet wurde, Entwurf kopierbar erhalten und Link zur bestehenden Unterhaltung anbieten. Bei Sendefehler Entwurf behalten (vorbehaltlich Session-/Seitenwechsel).
+* Bei `CLOSED` können berechtigte Teilnehmer ihre bestehende Unterhaltung direkt über die Unterhaltungs-Endpunkte öffnen; gelöschte Anzeigen nicht über die Detailroute öffnen.
 
 ### Eigentümer
 
