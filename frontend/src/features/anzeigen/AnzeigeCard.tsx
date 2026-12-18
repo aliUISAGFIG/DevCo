@@ -8,12 +8,14 @@ import {
     Smartphone,
     Palette,
     Boxes,
+    MessageSquare,
 } from 'lucide-react';
 import type { AnzeigeListe, Anzeigenstatus } from '@/types/api';
 import { anzeigentypen, arbeitsweisen, datum, kategorieName, projektstaende } from '@/lib/labels';
 import { Avatar } from '@/components/shared/common';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 export function StatusBadge({ status }: { status: Anzeigenstatus }) {
     return (
@@ -34,10 +36,12 @@ export function StatusBadge({ status }: { status: Anzeigenstatus }) {
 export function AnzeigeCard({
                                 anzeige,
                                 name,
+                                kontakt = false,
                                 children,
                             }: {
     anzeige: AnzeigeListe;
     name?: string;
+    kontakt?: boolean;
     children?: React.ReactNode;
 }) {
 
@@ -57,20 +61,20 @@ export function AnzeigeCard({
 
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
 
-        <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-accent text-primary">
-            <Icon size={18} />
-          </span>
-            {kategorieName(anzeige.kategorie.name)}
-        </span>
+                <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <span className="flex size-9 items-center justify-center rounded-lg bg-accent text-primary">
+                        <Icon size={18} />
+                    </span>
+                    {kategorieName(anzeige.kategorie.name)}
+                </span>
 
                 {/* Der Anzeigentyp kommt direkt aus der Listenantwort. */}
                 {anzeige.status === 'CLOSED' || !name ? (
                     <StatusBadge status={anzeige.status} />
                 ) : (
                     <span className="text-xs font-medium text-primary">
-            {anzeigentypen[anzeige.anzeigentyp]}
-          </span>
+                        {anzeigentypen[anzeige.anzeigentyp]}
+                    </span>
                 )}
             </div>
 
@@ -87,8 +91,8 @@ export function AnzeigeCard({
             <div className="mb-5 flex flex-wrap gap-1.5">
                 {anzeige.technologien.map((t) => (
                     <span key={t.id} className="badge">
-            {t.name}
-          </span>
+                        {t.name}
+                    </span>
                 ))}
             </div>
 
@@ -97,8 +101,8 @@ export function AnzeigeCard({
                 <div className="flex flex-wrap gap-1.5" aria-label="Arbeitsweisen">
                     {anzeige.arbeitsweisen.map((value) => (
                         <span key={value} className="badge">
-              {arbeitsweisen[value]}
-            </span>
+                            {arbeitsweisen[value]}
+                        </span>
                     ))}
                 </div>
 
@@ -138,6 +142,16 @@ export function AnzeigeCard({
                 </Link>
 
             </div>
+
+            {/* Kontaktaktion nur für öffentliche aktive Anzeigen. */}
+            {kontakt && anzeige.status === 'ACTIVE' && (
+                <Button asChild size="sm" className="mt-4 w-full">
+                    <Link to={`/nachrichten/neu/${anzeige.id}`}>
+                        <MessageSquare />
+                        Nachricht senden
+                    </Link>
+                </Button>
+            )}
 
             {children}
 

@@ -9,12 +9,21 @@ import {Button} from '@/components/ui/button';
 import {datum} from '@/lib/labels';
 import {cn} from '@/lib/utils';
 import {Conversation} from './Conversation';
+import {NeueUnterhaltung} from './NeueUnterhaltung';
 
 export function InboxPage() {
 
     const client = useQueryClient();
-    const {id} = useParams();
-    const conversations = useConversations();
+
+    const {id, anzeigenId} = useParams();
+
+    const chatOffen = Boolean(id || anzeigenId);
+
+    const conversations = useConversations(
+        true,
+        !!anzeigenId,
+    );
+
     const [term, setTerm] = useState('');
 
     const nachrichtenWerdenGeladen = useIsFetching({
@@ -88,7 +97,7 @@ export function InboxPage() {
                 </p>
             )}
 
-            {id && (
+            {chatOffen && (
                 <Link
                     to="/nachrichten"
                     className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-primary lg:hidden"
@@ -98,7 +107,7 @@ export function InboxPage() {
                 </Link>
             )}
 
-            {conversations.data.length === 0 && !id ? (
+            {conversations.data.length === 0 && !chatOffen ? (
                 <EmptyState
                     title="Dein Postfach wartet auf die erste Begegnung"
                     description="Entdecke Projekte und Menschen, mit denen du gemeinsam weiterbauen möchtest."
@@ -114,7 +123,7 @@ export function InboxPage() {
                     <aside
                         className={cn(
                             'min-h-0 min-w-0 overflow-y-auto lg:border-r',
-                            id ? 'hidden lg:block' : 'block',
+                            chatOffen ? 'hidden lg:block' : 'block',
                         )}
                     >
                         <div className="border-b p-5">
@@ -168,8 +177,8 @@ export function InboxPage() {
                                                     aria-label={`${c.ungeleseneNachrichten} ungelesene Nachrichten`}
                                                     className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground"
                                                 >
-                          {c.ungeleseneNachrichten}
-                        </span>
+                                                    {c.ungeleseneNachrichten}
+                                                </span>
                                             )}
                                         </div>
                                     </div>
@@ -195,16 +204,33 @@ export function InboxPage() {
                     <section
                         className={cn(
                             'min-h-0 min-w-0',
-                            !id ? 'hidden lg:flex' : 'flex',
+                            !chatOffen ? 'hidden lg:flex' : 'flex',
                         )}
                         aria-label="Gespräch"
                     >
-                        {id ? (
+                        {anzeigenId ? (
+
+                            <NeueUnterhaltung
+                                key={anzeigenId}
+                                anzeigenId={Number(anzeigenId)}
+                                bestehend={conversations.data.find(
+                                    (c) =>
+                                        c.anzeige.id === Number(anzeigenId),
+                                )}
+                                postfachBereit={
+                                    conversations.isSuccess &&
+                                    !conversations.isFetching
+                                }
+                            />
+
+                        ) : id ? (
+
                             <Conversation
                                 key={id}
                                 id={Number(id)}
                                 preview={selected}
                             />
+
                         ) : (
                             <div className="m-auto p-10 text-center">
                                 <MessageSquare className="mx-auto mb-5 size-12 text-primary/50"/>

@@ -31,15 +31,17 @@ export const useAnzeige = (id: number) =>
         retry: false,
     });
 
-export const useConversations = (enabled = true) =>
+export const useConversations = (
+    enabled = true,
+    immerNeuLaden = false,
+) =>
     useQuery({
         queryKey: ['unterhaltungen'],
         queryFn: api.conversations,
         enabled,
+        refetchOnMount: immerNeuLaden ? 'always' : true,
     });
 
-// Seite 0 enthält die neuesten Nachrichten,
-// weitere Seiten enthalten ältere Nachrichten.
 export const useMessages = (id: number, enabled: boolean) =>
     useInfiniteQuery({
         queryKey: ['nachrichten', id],

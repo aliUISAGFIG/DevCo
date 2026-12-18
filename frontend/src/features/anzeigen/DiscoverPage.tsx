@@ -235,7 +235,12 @@ export function DiscoverPage() {
                         ) : (
                             <div className="grid gap-5 md:grid-cols-2">
                                 {ads.data.content.map((a) => (
-                                    <AnzeigeCard key={a.id} anzeige={a} name={a.anzeigename}/>
+                                    <AnzeigeCard
+                                        key={a.id}
+                                        anzeige={a}
+                                        name={a.anzeigename}
+                                        kontakt
+                                    />
                                 ))}
                             </div>
                         )}

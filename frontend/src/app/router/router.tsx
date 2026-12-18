@@ -53,6 +53,7 @@ export const routes = [
           { path: '/profil', element: <Profile /> },
           { path: '/profil/bearbeiten', element: <ProfileEdit /> },
           { path: '/nachrichten', element: <Inbox /> },
+          { path: '/nachrichten/neu/:anzeigenId', element: <Inbox /> },
           { path: '/nachrichten/:id', element: <Inbox /> },
         ],
       },
