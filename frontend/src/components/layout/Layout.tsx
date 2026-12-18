@@ -10,11 +10,11 @@ import {
   ChevronDown,
   LogOut,
   UserRound,
-  Layers3,
 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
+import logo from '@/assets/edameh-logo.png';
 import { api } from '@/api/endpoints';
 import { sitzungUebernehmen } from '@/api/session';
 import { useMe } from '@/api/queries';
@@ -24,18 +24,37 @@ import { Dialog } from '@/components/ui/dialog';
 import { Avatar, Skeleton } from '@/components/shared/common';
 import { cn } from '@/lib/utils';
 const DevToolbar = import.meta.env.DEV ? lazy(() => import('@/mocks/DevToolbar')) : null;
+
 export function Logo() {
   return (
-    <Link
-      to="/"
-      aria-label="Edameh – Startseite"
-      className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight"
-    >
-      <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <Layers3 size={20} />
+      <Link
+          to="/"
+          aria-label="Edameh – Startseite"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-lg"
+      >
+      <span className="relative block w-28 sm:w-40">
+
+        {/* Originalbild; im Dark Mode bleibt das Symbol sichtbar. */}
+        <img
+            src={logo}
+            alt="Edameh"
+            width={2048}
+            height={682}
+            className="block h-auto w-full dark:[clip-path:inset(0_70%_0_0)]"
+        />
+
+        {/* Weiße Wortmarke ausschließlich im Dark Mode. */}
+        <img
+            src={logo}
+            alt=""
+            aria-hidden="true"
+            width={2048}
+            height={682}
+            className="pointer-events-none absolute inset-0 hidden h-full w-full dark:block [clip-path:inset(0_0_0_30%)] filter-[brightness(0)_invert(1)]"
+        />
+
       </span>
-      edameh<span className="text-primary">.</span>
-    </Link>
+      </Link>
   );
 }
 export function Layout() {
