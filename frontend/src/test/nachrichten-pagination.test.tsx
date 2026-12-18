@@ -1,8 +1,23 @@
-import { describe, it, expect } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import {
+    afterAll,
+    beforeEach,
+    describe,
+    it,
+    expect,
+    vi,
+} from 'vitest';
+
+import {
+    act,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { InfiniteData } from '@tanstack/react-query';
+
 import { InboxPage } from '@/features/unterhaltungen/InboxPage';
 import { apiBase } from '@/app/config/env';
 import { db } from '@/mocks/data';
@@ -16,14 +31,14 @@ import type {
 import { renderPage } from './render';
 import { server } from './setup';
 
-// Erzeugt eine reproduzierbare Historie ohne
-// ID-Kollisionen mit anderen Gesprächen.
 function testNachrichten(anzahl: number) {
 
     db.sessionId = 1;
 
     const unterhaltung = db.conversations[0]!;
-    const absender = unterhaltung.nachrichten[0]!.absender;
+
+    const absender =
+        unterhaltung.nachrichten[0]!.absender;
 
     unterhaltung.nachrichten = Array.from(
         { length: anzahl },
@@ -45,12 +60,16 @@ function testNachrichten(anzahl: number) {
 
 function oeffnePostfach() {
 
-    return renderPage(<p />, '/nachrichten/1', [
-        {
-            path: '/nachrichten/:id',
-            element: <InboxPage />,
-        },
-    ]);
+    return renderPage(
+        <p />,
+        '/nachrichten/1',
+        [
+            {
+                path: '/nachrichten/:id',
+                element: <InboxPage />,
+            },
+        ],
+    );
 }
 
 function verlauf() {
@@ -60,6 +79,18 @@ function verlauf() {
     });
 }
 
+async function warteAufNachricht(inhalt: string) {
+
+    const region = await screen.findByRole('region', {
+        name: 'Nachrichtenverlauf',
+    });
+
+    return within(region).findByText(
+        inhalt,
+        { exact: true },
+    );
+}
+
 function nummerierteNachrichten() {
 
     return within(verlauf())
@@ -67,7 +98,10 @@ function nummerierteNachrichten() {
         .map((e) => e.textContent);
 }
 
-function erwarteteNachrichten(von: number, bis: number) {
+function erwarteteNachrichten(
+    von: number,
+    bis: number,
+) {
 
     return Array.from(
         { length: bis - von + 1 },
@@ -75,17 +109,75 @@ function erwarteteNachrichten(von: number, bis: number) {
     );
 }
 
-async function aeltereLaden(
-    user: ReturnType<typeof userEvent.setup>,
-) {
 
-    const button = await screen.findByRole('button', {
-        name: 'Ältere Nachrichten laden',
+const originalObserver =
+    globalThis.IntersectionObserver;
+
+const beobachter = new Set<TestBeobachter>();
+
+class TestBeobachter {
+
+    constructor(
+        private callback: IntersectionObserverCallback,
+    ) {}
+
+    observe() {
+        beobachter.add(this);
+    }
+
+    disconnect() {
+        beobachter.delete(this);
+    }
+
+    anfangSichtbar() {
+
+        this.callback(
+            [
+                {
+                    isIntersecting: true,
+                } as IntersectionObserverEntry,
+            ],
+            this as unknown as IntersectionObserver,
+        );
+    }
+}
+
+beforeEach(() => {
+
+    beobachter.clear();
+
+    vi.stubGlobal(
+        'IntersectionObserver',
+        TestBeobachter,
+    );
+
+});
+
+afterAll(() => {
+
+    vi.stubGlobal(
+        'IntersectionObserver',
+        originalObserver,
+    );
+
+});
+
+async function aeltereLaden() {
+
+    await waitFor(() =>
+        expect(beobachter.size).toBe(1),
+    );
+
+    const observer = [...beobachter][0]!;
+
+    act(() => {
+
+
+        observer.anfangSichtbar();
+
+        observer.anfangSichtbar();
+
     });
-
-    await waitFor(() => expect(button).toBeEnabled());
-
-    await user.click(button);
 }
 
 async function aktualisieren(
@@ -96,45 +188,43 @@ async function aktualisieren(
         name: 'Aktualisieren',
     });
 
-    await waitFor(() => expect(button).toBeEnabled());
+    await waitFor(() =>
+        expect(button).toBeEnabled(),
+    );
 
     await user.click(button);
 }
 
 describe('Nachrichten-Pagination und Lesestatus', () => {
 
-    it('lädt die neuesten 50 Nachrichten und stellt ältere Seiten davor', async () => {
+    it('lädt die neuesten 50 Nachrichten und stellt ältere Seiten automatisch davor', async () => {
 
         testNachrichten(125);
 
-        const user = userEvent.setup();
+        const seiten: string[] = [];
+
+        server.use(
+
+            http.get(
+                `${apiBase}/api/unterhaltungen/1/nachrichten`,
+                ({ request }) => {
+
+                    seiten.push(
+                        new URL(request.url)
+                            .searchParams.get('page') ?? '0',
+                    );
+
+                },
+            ),
+
+        );
 
         oeffnePostfach();
 
-        await within(
-            await screen.findByRole('region', {
-                name: 'Nachrichtenverlauf',
-            }),
-        ).findByText('Nachricht 125');
+        await warteAufNachricht('Nachricht 125');
 
         expect(nummerierteNachrichten()).toEqual(
             erwarteteNachrichten(76, 125),
-        );
-
-        await aeltereLaden(user);
-
-        await within(verlauf()).findByText('Nachricht 26');
-
-        expect(nummerierteNachrichten()).toEqual(
-            erwarteteNachrichten(26, 125),
-        );
-
-        await aeltereLaden(user);
-
-        await within(verlauf()).findByText('Nachricht 1');
-
-        expect(nummerierteNachrichten()).toEqual(
-            erwarteteNachrichten(1, 125),
         );
 
         expect(
@@ -142,23 +232,55 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
                 name: 'Ältere Nachrichten laden',
             }),
         ).not.toBeInTheDocument();
+
+        expect(seiten).toEqual(['0']);
+
+        const element = verlauf();
+
+        Object.defineProperty(element, 'scrollHeight', {
+            configurable: true,
+            get: () =>
+                element.querySelectorAll('article').length * 40,
+        });
+
+        element.scrollTop = 20;
+
+        await aeltereLaden();
+
+        await warteAufNachricht('Nachricht 26');
+
+        expect(element.scrollTop).toBe(2020);
+
+        expect(nummerierteNachrichten()).toEqual(
+            erwarteteNachrichten(26, 125),
+        );
+
+        await aeltereLaden();
+
+        await warteAufNachricht('Nachricht 1');
+
+        expect(nummerierteNachrichten()).toEqual(
+            erwarteteNachrichten(1, 125),
+        );
+
+        expect(seiten).toEqual(['0', '1', '2']);
+
+        await waitFor(() =>
+            expect(beobachter.size).toBe(0),
+        );
+
     });
 
     it('entfernt Seitenüberlappungen und lädt beim Aktualisieren alle Seiten neu', async () => {
 
         const daten = testNachrichten(55);
+
         const user = userEvent.setup();
 
         oeffnePostfach();
 
-        await within(
-            await screen.findByRole('region', {
-                name: 'Nachrichtenverlauf',
-            }),
-        ).findByText('Nachricht 55');
+        await warteAufNachricht('Nachricht 55');
 
-        // Eine neue Nachricht verschiebt die Offset-Grenze
-        // zwischen zwei Abrufen.
         daten.push({
             ...daten.at(-1)!,
             id: 1056,
@@ -166,9 +288,9 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
             gesendetAm: '2026-01-01T13:00:00Z',
         });
 
-        await aeltereLaden(user);
+        await aeltereLaden();
 
-        await within(verlauf()).findByText('Nachricht 1');
+        await warteAufNachricht('Nachricht 1');
 
         expect(nummerierteNachrichten()).toEqual(
             erwarteteNachrichten(1, 55),
@@ -176,11 +298,12 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
 
         await aktualisieren(user);
 
-        await within(verlauf()).findByText('Nachricht 56');
+        await warteAufNachricht('Nachricht 56');
 
         expect(nummerierteNachrichten()).toEqual(
             erwarteteNachrichten(1, 56),
         );
+
     });
 
     it('markiert auch ungelesene ältere Nachrichten, aber keine eigenen Nachrichten', async () => {
@@ -189,20 +312,13 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
 
         daten[0]!.gelesen = false;
 
-        const eigene = db.accounts[0]!.user;
+        daten[54]!.absender = db.accounts[0]!.user;
 
-        daten[54]!.absender = eigene;
         daten[54]!.gelesen = false;
-
-        const user = userEvent.setup();
 
         const { client } = oeffnePostfach();
 
-        await within(
-            await screen.findByRole('region', {
-                name: 'Nachrichtenverlauf',
-            }),
-        ).findByText('Nachricht 55');
+        await warteAufNachricht('Nachricht 55');
 
         await waitFor(() =>
             expect(daten[0]!.gelesen).toBe(true),
@@ -219,13 +335,14 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
                 inbox?.find((c) => c.id === 1)
                     ?.ungeleseneNachrichten,
             ).toBe(0);
+
         });
 
         expect(daten[54]!.gelesen).toBe(false);
 
-        await aeltereLaden(user);
+        await aeltereLaden();
 
-        await within(verlauf()).findByText('Nachricht 1');
+        await warteAufNachricht('Nachricht 1');
 
         const cache =
             client.getQueryData<InfiniteData<Seite<Nachricht>>>(
@@ -239,6 +356,7 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
         expect(
             cache?.pages[0]?.content.at(-1)?.gelesen,
         ).toBe(false);
+
     });
 
     it('aktualisiert den Lesestatus bei einer später eingetroffenen Nachricht erneut', async () => {
@@ -251,11 +369,7 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
 
         const { client } = oeffnePostfach();
 
-        await within(
-            await screen.findByRole('region', {
-                name: 'Nachrichtenverlauf',
-            }),
-        ).findByText('Nachricht 2');
+        await warteAufNachricht('Nachricht 2');
 
         await waitFor(() => {
 
@@ -267,6 +381,7 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
             expect(
                 cache?.pages[0]?.content.at(-1)?.gelesen,
             ).toBe(true);
+
         });
 
         daten.push({
@@ -279,7 +394,7 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
 
         await aktualisieren(user);
 
-        await within(verlauf()).findByText('Nachricht 3');
+        await warteAufNachricht('Nachricht 3');
 
         await waitFor(() =>
             expect(daten[2]!.gelesen).toBe(true),
@@ -295,7 +410,9 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
             expect(
                 cache?.pages[0]?.content.at(-1)?.gelesen,
             ).toBe(true);
+
         });
+
     });
 
     it('behält den Verlauf bei einem Fehler beim Laden einer älteren Seite', async () => {
@@ -305,35 +422,37 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
         let ersterFehler = true;
 
         server.use(
+
             http.get(
                 `${apiBase}/api/unterhaltungen/1/nachrichten`,
                 ({ request }) => {
 
                     if (
-                        new URL(request.url).searchParams.get('page') === '1' &&
+                        new URL(request.url)
+                            .searchParams.get('page') === '1' &&
                         ersterFehler
                     ) {
+
                         ersterFehler = false;
 
                         return new HttpResponse(null, {
                             status: 503,
                         });
+
                     }
+
                 },
             ),
+
         );
 
         const user = userEvent.setup();
 
         oeffnePostfach();
 
-        await within(
-            await screen.findByRole('region', {
-                name: 'Nachrichtenverlauf',
-            }),
-        ).findByText('Nachricht 55');
+        await warteAufNachricht('Nachricht 55');
 
-        await aeltereLaden(user);
+        await aeltereLaden();
 
         expect(
             await screen.findByRole('alert'),
@@ -345,13 +464,26 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
             erwarteteNachrichten(6, 55),
         );
 
-        await aeltereLaden(user);
+        await waitFor(() =>
+            expect(beobachter.size).toBe(0),
+        );
 
-        await within(verlauf()).findByText('Nachricht 1');
+        const retry = screen.getByRole('button', {
+            name: 'Laden erneut versuchen',
+        });
+
+        await waitFor(() =>
+            expect(retry).toBeEnabled(),
+        );
+
+        await user.click(retry);
+
+        await warteAufNachricht('Nachricht 1');
 
         expect(nummerierteNachrichten()).toEqual(
             erwarteteNachrichten(1, 55),
         );
+
     });
 
     it('wiederholt einen fehlgeschlagenen PATCH erst nach ausdrücklichem Klick', async () => {
@@ -363,18 +495,22 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
         let patchAnfragen = 0;
 
         server.use(
+
             http.patch(
                 `${apiBase}/api/unterhaltungen/1/gelesen`,
                 () => {
 
                     patchAnfragen++;
 
-                    if (patchAnfragen === 1)
+                    if (patchAnfragen === 1) {
                         return new HttpResponse(null, {
                             status: 503,
                         });
+                    }
+
                 },
             ),
+
         );
 
         const user = userEvent.setup();
@@ -400,6 +536,7 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
         );
 
         expect(patchAnfragen).toBe(2);
+
     });
 
     it('behält bereits geladene ältere Seiten nach dem Nachrichtenversand', async () => {
@@ -410,28 +547,34 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
 
         oeffnePostfach();
 
-        await within(
-            await screen.findByRole('region', {
-                name: 'Nachrichtenverlauf',
-            }),
-        ).findByText('Nachricht 55');
+        await warteAufNachricht('Nachricht 55');
 
-        await aeltereLaden(user);
+        await aeltereLaden();
 
-        await within(verlauf()).findByText('Nachricht 1');
+        await warteAufNachricht('Nachricht 1');
+
+        const feld = screen.getByLabelText('Nachricht', {
+            exact: true,
+        });
 
         await user.type(
-            screen.getByLabelText('Nachricht', { exact: true }),
+            feld,
             'Neue eigene Nachricht',
         );
 
         await user.click(
-            screen.getByRole('button', { name: 'Senden' }),
+            screen.getByRole('button', {
+                name: 'Senden',
+            }),
         );
 
         await waitFor(() => {
+            const verlauf = screen.getByRole('region', {
+                name: 'Nachrichtenverlauf',
+            });
+
             expect(
-                within(verlauf()).getByText('Neue eigene Nachricht'),
+                within(verlauf).getByText('Neue eigene Nachricht'),
             ).toBeVisible();
         });
 
@@ -443,8 +586,91 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
             db.conversations[0]!.nachrichten,
         ).toHaveLength(56);
 
-        expect(
-            screen.getByLabelText('Nachricht', { exact: true }),
-        ).toHaveValue('');
+        expect(feld).toHaveValue('');
+
     });
+
+    it('zeigt nur bei eigenen Nachrichten einen Status innerhalb der Nachrichtenblase', async () => {
+
+        const daten = testNachrichten(3);
+
+        const eigene = db.accounts[0]!.user;
+
+        daten[0]!.absender = eigene;
+
+        daten[0]!.gelesen = false;
+
+        daten[1]!.absender = eigene;
+
+        daten[1]!.gelesen = true;
+
+        daten[2]!.absender = db.accounts[1]!.user;
+
+        daten[2]!.gelesen = true;
+
+        const user = userEvent.setup();
+
+        oeffnePostfach();
+
+        await warteAufNachricht('Nachricht 1');
+
+        const blase = (inhalt: string) =>
+            within(verlauf())
+                .getByText(inhalt, { exact: true })
+                .parentElement!;
+
+        expect(
+            within(blase('Nachricht 1')).getByRole('img', {
+                name: 'Gesendet',
+            }),
+        ).toHaveClass('text-muted-foreground');
+
+        expect(
+            within(blase('Nachricht 2')).getByRole('img', {
+                name: 'Gelesen',
+            }),
+        ).toHaveClass(
+            'text-blue-600',
+            'dark:text-blue-400',
+        );
+
+        expect(
+            within(blase('Nachricht 3')).queryByRole('img'),
+        ).not.toBeInTheDocument();
+
+        expect(
+            within(verlauf()).queryByText('Gesendet', {
+                exact: true,
+            }),
+        ).not.toBeInTheDocument();
+
+        expect(
+            within(verlauf()).queryByText('Gelesen', {
+                exact: true,
+            }),
+        ).not.toBeInTheDocument();
+
+
+        daten[0]!.gelesen = true;
+
+        await aktualisieren(user);
+
+        await waitFor(() => {
+
+            expect(
+                within(blase('Nachricht 1')).getByRole('img', {
+                    name: 'Gelesen',
+                }),
+            ).toHaveClass('text-blue-600');
+
+        });
+
+        expect(
+            within(blase('Nachricht 1')).queryByRole('img', {
+                name: 'Gesendet',
+            }),
+        ).not.toBeInTheDocument();
+
+    });
+
 });

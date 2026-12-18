@@ -27,7 +27,7 @@ Für Gäste werden geschützte Aktionen auf Anmeldung/Registrierung umgeleitet.
 
 Angemeldete Benutzer sehen in der öffentlichen Anzeigenliste keine eigenen Anzeigen.
 
-In Anzeigenlisten erscheinen eigene Anzeigen nur unter „Meine Anzeigen“. Für den Detailabruf gelten die Regeln aus Abschnitt 5. Ziel ab 15.3 B.2: Auf fremden aktiven öffentlichen Karten zusätzlich zu Details ein Button „Nachricht senden“, der direkt in den Chat-Bereich führt; kein Textfeld auf der Karte. Eigene Karten erhalten keine Kontaktaktion.
+In Anzeigenlisten erscheinen eigene Anzeigen nur unter „Meine Anzeigen“. Für den Detailabruf gelten die Regeln aus Abschnitt 5. Aktive fremde Karten haben zusätzlich den Button „Nachricht senden“ für den direkten Chat-Einstieg (B.2). Eigene Karten nicht.
 
 ## 4\. Meine Anzeigen
 
@@ -64,11 +64,8 @@ Zugriff:
 
 ### Angemeldeter Benutzer bei fremder Anzeige
 
-* Ziel-UI ab 15.3 B.2 (korrigierte Anforderung, Umsetzung/Abnahme offen): ausschließlich Link-Button „Nachricht senden“ auf aktiven fremden Anzeigen, keine Nachrichteneingabe auf der Anzeige und kein Kontakt-Dialog.
-* SPA-Route `/nachrichten/neu/:anzeigenId` öffnet die Gesprächsansicht im bestehenden Postfach. Bereits bekannte Unterhaltung direkt öffnen; sonst nur lokaler Entwurf mit Empfänger, Anzeige und Eingabe unten, auch bei leerem Postfach. Kein Start-POST beim Öffnen oder Tippen.
-* Start-Endpoint nur bei `ACTIVE`, nicht gelöschten Anzeigen, nachdem die Unterhaltungsliste erfolgreich geprüft wurde und keine bestehende Unterhaltung bekannt ist. Nachricht 1–2000 Zeichen nach Trimmen, Zeichenzähler und deaktivierter Versand bei leerer Eingabe, laufender Prüfung/Mutation oder Ladefehler der Unterhaltungsliste.
-* Bei `201` zur echten Unterhaltung navigieren; bei `200` ausdrücklich darauf hinweisen, dass keine erneute Nachricht gesendet wurde, Entwurf kopierbar erhalten und Link zur bestehenden Unterhaltung anbieten. Bei Sendefehler Entwurf behalten (vorbehaltlich Session-/Seitenwechsel).
-* Bei `CLOSED` können berechtigte Teilnehmer ihre bestehende Unterhaltung direkt über die Unterhaltungs-Endpunkte öffnen; gelöschte Anzeigen nicht über die Detailroute öffnen.
+* „Nachricht senden“ bei `ACTIVE`, nicht gelöschten Anzeigen navigiert zum Chat unter `/nachrichten/neu/:anzeigenId`; kein Dialog und kein Textfeld auf der Anzeige. Erst das Senden der ersten Nachricht benutzt den Start-Endpoint.
+* Bei `CLOSED` können berechtigte Teilnehmer ihre bestehende Unterhaltung direkt über die Unterhaltungs-Endpunkte öffnen.
 
 ### Eigentümer
 
@@ -120,6 +117,17 @@ Nicht implementieren:
 * WebSocket
 
 Das Büroklammer-/Attachment-Symbol aus dem Mockup wird im MVP ausgeblendet oder deaktiviert.
+
+### B.2/B.3 (laut Entwickler abgenommen)
+
+* Postfach zeigt bestehende Unterhaltung direkt oder lokalen Entwurf bei neuer Unterhaltung (auch leeres Postfach). Bei 201 bestehende Conversation oeffnen; bei 200 keine erneute Nachricht, Entwurf kopierbar erhalten. Kein leeres Gespraech erzeugen.
+* Vollflaechige Nachrichtenrouten unter Navigation ohne Footer; zwei Spalten Desktop, mobil Liste oder Chat. Getrennte Scrollbereiche, feste Kopfzeile und Composer. Avatare und Datumstrenner, Light/Dark, Original-Logo, keine neue Attachment-Funktion.
+* Kein Erfolgstoast nach Nachrichtenversand. Fehler und Entwurf bei Fehler erhalten.
+
+### B.4 (geplante Umsetzung)
+
+* Eigene Nachrichten: innerhalb der Blase unten rechts ein grauer Haken (gesendet, `gelesen=false`) oder zwei blaue Haken (gelesen, `gelesen=true`); keine sichtbaren Statuswoerter. Barrierefreier Name und Tooltip bleiben. Fremde Nachrichten ohne Haken. Keine neue Zustellungslogik, Serverwert beim naechsten Abruf.
+* Initial 50 Nachrichten, weitere Seiten automatisch beim Erreichen des oberen Bereichs (IntersectionObserver, 80 px Vorlauf), kein regulaerer Ladebutton. Scrollanker, ID-Deduplizierung und vorhandene Seiten behalten. Keine parallelen Abrufe; Ladehinweis waehrend Anfrage. Bei Fehler Verlauf erhalten, expliziter Fehler-Retry statt automatischer Wiederholung. Keine neue API.
 
 ## 8\. Notification-Bell
 

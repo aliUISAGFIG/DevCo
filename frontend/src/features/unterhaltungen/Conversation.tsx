@@ -1,5 +1,6 @@
 import {
     Fragment,
+    useCallback,
     useEffect,
     useLayoutEffect,
     useMemo,
@@ -16,9 +17,16 @@ import {
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowUpRight, Check, CheckCheck, Send } from 'lucide-react';
-import { motion } from 'motion/react';
 
+import {
+    ArrowUpRight,
+    Check,
+    CheckCheck,
+    LoaderCircle,
+    Send,
+} from 'lucide-react';
+
+import { motion } from 'motion/react';
 import { api } from '@/api/endpoints';
 import { useConversations, useMe, useMessages } from '@/api/queries';
 import { ApiError } from '@/api/client';
@@ -47,6 +55,8 @@ export function Conversation({
 
     const verlauf = useRef<HTMLDivElement>(null);
 
+    const verlaufAnfang = useRef<HTMLDivElement>(null);
+
     const scrollAnker = useRef<{
         oben: number;
         hoehe: number;
@@ -60,8 +70,8 @@ export function Conversation({
 
     const letzterLeseversuch = useRef<string | null>(null);
 
-    // Prüft den Zugriff auf die aktuelle Unterhaltung.
     const access = useQuery({
+
         queryKey: ['unterhaltungen', 'access', id],
 
         queryFn: async () => {
@@ -72,6 +82,7 @@ export function Conversation({
         enabled: !!me.data,
         retry: false,
         refetchOnMount: 'always',
+
     });
 
     const messages = useMessages(
@@ -81,7 +92,6 @@ export function Conversation({
         !access.isFetching,
     );
 
-    // Verwendet denselben Cache wie das Postfach.
     const inbox = useConversations(
         !!me.data && access.isSuccess,
     );
@@ -90,7 +100,6 @@ export function Conversation({
 
         const eindeutig = new Map<number, Nachricht>();
 
-        // Ältere Seiten zuerst; neuere Werte ersetzen Überlappungen.
         for (
             const seite of [...(messages.data?.pages ?? [])].reverse()
             ) {
@@ -110,8 +119,8 @@ export function Conversation({
 
         onSuccess: async () => {
 
-            // Nach Erfolg den tatsächlichen Serverzustand erneut laden.
             await Promise.all([
+
                 client.invalidateQueries({
                     queryKey: ['nachrichten', id],
                     exact: true,
@@ -121,8 +130,10 @@ export function Conversation({
                     queryKey: ['unterhaltungen'],
                     exact: true,
                 }),
+
             ]);
         },
+
     });
 
     const {
@@ -175,7 +186,6 @@ export function Conversation({
             return;
         }
 
-        // Verhindert automatische Wiederholungen desselben Fehlers.
         if (letzterLeseversuch.current === leseSnapshot) {
             return;
         }
@@ -193,7 +203,7 @@ export function Conversation({
         benutzerId,
     ]);
 
-    // Erhält die Scrollposition beim Laden älterer Nachrichten.
+    // حفظ موقعیت اسکرول بعد از اضافه شدن پیام‌های قدیمی.
     useLayoutEffect(() => {
 
         const element = verlauf.current;
@@ -202,61 +212,148 @@ export function Conversation({
 
         if (scrollAnker.current) {
 
-            if (!messages.isFetchingNextPage) {
+            if (!messages.isFetching) {
 
                 const { oben, hoehe } = scrollAnker.current;
 
-                element.scrollTop =
-                    oben + element.scrollHeight - hoehe;
+                element.scrollTop = Math.max(
+                    0,
+                    oben + element.scrollHeight - hoehe,
+                );
 
                 scrollAnker.current = null;
             }
 
         } else if (
+
             letzteId.current === undefined ||
+
             zumEndeScrollen.current ||
+
             (
                 letzteId.current !== nachrichten.at(-1)?.id &&
                 naheAmEnde.current
             )
+
         ) {
 
             element.scrollTop = element.scrollHeight;
 
             zumEndeScrollen.current = false;
+
         }
 
         letzteId.current = nachrichten.at(-1)?.id;
 
     }, [
         nachrichten,
+        messages.isFetching,
         messages.isFetchingNextPage,
+        messages.isFetchNextPageError,
         access.isFetching,
         messages.isPending,
     ]);
-
-    function ladeAeltereNachrichten() {
-
-        if (!messages.hasNextPage || messages.isFetching) return;
-
-        const element = verlauf.current;
-
-        if (element) {
-            scrollAnker.current = {
-                oben: element.scrollTop,
-                hoehe: element.scrollHeight,
-            };
-        }
-
-        void messages.fetchNextPage({
-            cancelRefetch: false,
-        });
-    }
 
     const form = useForm<{ inhalt: string }>({
         resolver: zodResolver(nachrichtSchema),
         defaultValues: { inhalt: '' },
     });
+
+    const zugriffVerweigert =
+        messages.error instanceof ApiError &&
+        [401, 403, 404].includes(messages.error.status);
+
+    // بررسی می‌کنیم که آیا امکان دریافت صفحه قدیمی‌تر وجود دارد.
+    const darfAeltereLaden =
+        !!me.data &&
+        !me.error &&
+        access.isSuccess &&
+        !access.isFetching &&
+        !zugriffVerweigert &&
+        !!messages.hasNextPage &&
+        !messages.isFetching &&
+        !markPending &&
+        !form.formState.isSubmitting;
+
+    const fetchNextPage = messages.fetchNextPage;
+
+    const ladeAeltereNachrichten = useCallback(() => {
+
+        const element = verlauf.current;
+
+        if (
+            !darfAeltereLaden ||
+            !element ||
+            scrollAnker.current
+        ) {
+            return;
+        }
+
+        // موقعیت فعلی قبل از اضافه شدن پیام‌های قدیمی ذخیره می‌شود.
+        scrollAnker.current = {
+            oben: element.scrollTop,
+            hoehe: element.scrollHeight,
+        };
+
+        void fetchNextPage({
+            cancelRefetch: false,
+        });
+
+    }, [
+        darfAeltereLaden,
+        fetchNextPage,
+    ]);
+
+    // بارگذاری خودکار پیام‌های قدیمی هنگام رسیدن به بالای چت.
+    useEffect(() => {
+
+        const element = verlauf.current;
+
+        const anfang = verlaufAnfang.current;
+
+        if (
+            !element ||
+            !anfang ||
+            !darfAeltereLaden ||
+            messages.isFetchNextPageError
+        ) {
+            return;
+        }
+
+        let aktiv = true;
+
+        const observer = new IntersectionObserver(
+
+            (entries) => {
+
+                if (
+                    aktiv &&
+                    entries.some((entry) => entry.isIntersecting)
+                ) {
+                    ladeAeltereNachrichten();
+                }
+
+            },
+
+            {
+                root: element,
+                rootMargin: '80px 0px 0px 0px',
+            },
+
+        );
+
+        observer.observe(anfang);
+
+        return () => {
+            aktiv = false;
+            observer.disconnect();
+        };
+
+    }, [
+        darfAeltereLaden,
+        messages.isFetchNextPageError,
+        ladeAeltereNachrichten,
+    ]);
 
     async function submit(data: { inhalt: string }) {
 
@@ -277,6 +374,7 @@ export function Conversation({
             zumEndeScrollen.current = true;
 
             await Promise.all([
+
                 client.invalidateQueries({
                     queryKey: ['nachrichten', id],
                     exact: true,
@@ -286,21 +384,15 @@ export function Conversation({
                     queryKey: ['unterhaltungen'],
                     exact: true,
                 }),
-            ]);
 
-            // Kein Erfolgstoast: Die gesendete Nachricht
-            // ist bereits im Nachrichtenverlauf sichtbar.
+            ]);
 
         } catch (e) {
 
-            // Bei einem Versandfehler bleibt die Eingabe erhalten.
             applyFormError(e, form.setError);
+
         }
     }
-
-    const zugriffVerweigert =
-        messages.error instanceof ApiError &&
-        [401, 403, 404].includes(messages.error.status);
 
     if (
         me.error ||
@@ -310,6 +402,7 @@ export function Conversation({
     ) {
         return (
             <div className="w-full overflow-y-auto p-5">
+
                 <ErrorState
                     error={me.error ?? access.error ?? messages.error}
                     retry={() => {
@@ -318,6 +411,7 @@ export function Conversation({
                         else void messages.refetch();
                     }}
                 />
+
             </div>
         );
     }
@@ -353,7 +447,6 @@ export function Conversation({
     return (
         <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
 
-            {/* Fester Gesprächskopf. */}
             <header className="flex shrink-0 flex-wrap items-center gap-3 border-b bg-card p-3 sm:px-5 sm:py-4">
 
                 {preview && (
@@ -382,6 +475,7 @@ export function Conversation({
                             className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-xs text-primary hover:bg-accent"
                         >
                             Anzeige ansehen
+
                             <ArrowUpRight size={17} />
                         </Link>
 
@@ -390,10 +484,12 @@ export function Conversation({
 
             </header>
 
-            {/* Nur der Nachrichtenverlauf ist scrollbar. */}
             <div
-                className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain [overflow-anchor:none] bg-background/50 px-3 py-5 sm:px-6 lg:px-8"
                 ref={verlauf}
+                tabIndex={0}
+                role="region"
+                aria-label="Nachrichtenverlauf"
+                className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain [overflow-anchor:none] bg-background/50 px-3 py-5 sm:px-6 lg:px-8"
                 onScroll={(event) => {
 
                     const element = event.currentTarget;
@@ -402,39 +498,63 @@ export function Conversation({
                         element.scrollHeight -
                         element.scrollTop -
                         element.clientHeight < 80;
+
                 }}
-                tabIndex={0}
-                role="region"
-                aria-label="Nachrichtenverlauf"
             >
 
+                {/* نشانگر نامرئی برای بارگذاری خودکار پیام‌های قدیمی. */}
                 {messages.hasNextPage && (
-                    <div className="flex shrink-0 flex-col items-center gap-2">
+                    <div
+                        ref={verlaufAnfang}
+                        aria-hidden="true"
+                        className="h-px shrink-0"
+                    />
+                )}
 
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={
-                                messages.isFetching ||
-                                markPending ||
-                                form.formState.isSubmitting
-                            }
-                            onClick={ladeAeltereNachrichten}
-                        >
-                            {messages.isFetchingNextPage
-                                ? 'Wird geladen …'
-                                : 'Ältere Nachrichten laden'}
-                        </Button>
+                {/* فقط هنگام بارگذاری پیام‌های قدیمی نمایش داده می‌شود. */}
+                {messages.isFetchingNextPage && (
 
-                        {messages.isFetchNextPageError && (
-                            <p role="alert" className="text-xs text-destructive">
+                    <p
+                        role="status"
+                        className="flex shrink-0 items-center justify-center gap-2 text-xs text-muted-foreground"
+                    >
+
+                        <LoaderCircle
+                            size={16}
+                            aria-hidden="true"
+                            className="motion-safe:animate-spin"
+                        />
+
+                        Wird geladen …
+
+                    </p>
+                )}
+
+                {messages.isFetchNextPageError &&
+                    !messages.isFetchingNextPage && (
+
+                        <div className="flex shrink-0 flex-col items-center gap-2">
+
+                            <p
+                                role="alert"
+                                className="text-xs text-destructive"
+                            >
                                 Ältere Nachrichten konnten nicht geladen werden.
                             </p>
-                        )}
 
-                    </div>
-                )}
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={!darfAeltereLaden}
+                                onClick={ladeAeltereNachrichten}
+                            >
+                                Laden erneut versuchen
+                            </Button>
+
+                        </div>
+
+                    )}
 
                 {nachrichten.map((m, index) => {
 
@@ -451,19 +571,25 @@ export function Conversation({
                         !vorher ||
                         datum(vorher.gesendetAm, 'yyyy-MM-dd') !== tag;
 
+                    const lesestatus =
+                        m.gelesen ? 'Gelesen' : 'Gesendet';
+
                     return (
                         <Fragment key={m.id}>
 
-                            {/* Datumsanzeige beim Wechsel des Kalendertages. */}
                             {neuerTag && (
+
                                 <div className="flex shrink-0 justify-center">
+
                                     <time
                                         dateTime={tag}
                                         className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground"
                                     >
                                         {datum(m.gesendetAm, 'dd. MMMM yyyy')}
                                     </time>
+
                                 </div>
+
                             )}
 
                             <motion.article
@@ -476,7 +602,6 @@ export function Conversation({
                                 )}
                             >
 
-                                {/* Avatar des Absenders. */}
                                 <Avatar name={m.absender.anzeigename} />
 
                                 <div className="min-w-0 max-w-[80%] sm:max-w-[74%]">
@@ -500,36 +625,56 @@ export function Conversation({
 
                                     </div>
 
-                                    {/* Unterschiedliche Farben für eigene und fremde Nachrichten. */}
-                                    <p
+                                    {/* متن پیام و وضعیت ارسال داخل یک حباب قرار دارند. */}
+                                    <div
                                         className={cn(
-                                            'whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl px-4 py-3 text-sm text-foreground',
+                                            'rounded-xl px-4 py-3 text-sm text-foreground',
                                             own
                                                 ? 'rounded-tr-sm bg-accent'
                                                 : 'rounded-tl-sm bg-muted',
                                         )}
                                     >
-                                        {m.inhalt}
-                                    </p>
 
-                                    {/* Lesestatus ausschließlich für eigene Nachrichten. */}
-                                    {own && (
-                                        <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
+                                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                            {m.inhalt}
+                                        </p>
 
-                                            {m.gelesen ? (
-                                                <>
-                                                    <CheckCheck size={13} />
-                                                    Gelesen
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Check size={13} />
-                                                    Gesendet
-                                                </>
-                                            )}
+                                        {/* تیک‌ها فقط برای پیام‌های خود کاربر نمایش داده می‌شوند. */}
+                                        {own && (
 
-                                        </div>
-                                    )}
+                                            <span
+                                                role="img"
+                                                aria-label={lesestatus}
+                                                title={lesestatus}
+                                                className={cn(
+                                                    'mt-1 flex justify-end',
+                                                    m.gelesen
+                                                        ? 'text-blue-600 dark:text-blue-400'
+                                                        : 'text-muted-foreground',
+                                                )}
+                                            >
+
+                        {m.gelesen ? (
+
+                            <CheckCheck
+                                size={16}
+                                aria-hidden="true"
+                            />
+
+                        ) : (
+
+                            <Check
+                                size={16}
+                                aria-hidden="true"
+                            />
+
+                        )}
+
+                      </span>
+
+                                        )}
+
+                                    </div>
 
                                 </div>
 
@@ -543,6 +688,7 @@ export function Conversation({
 
             {messages.isRefetchError &&
                 !messages.isFetchNextPageError && (
+
                     <button
                         type="button"
                         className="p-3 text-xs text-destructive"
@@ -551,9 +697,11 @@ export function Conversation({
                         Nachrichten konnten nicht aktualisiert werden.
                         Erneut versuchen.
                     </button>
+
                 )}
 
             {hatUngelesene && markRead.isError && (
+
                 <button
                     type="button"
                     className="p-3 text-xs text-destructive"
@@ -569,21 +717,25 @@ export function Conversation({
                         letzterLeseversuch.current = leseSnapshot;
 
                         mark(benutzerId);
+
                     }}
                 >
                     Lesestatus konnte nicht aktualisiert werden.
                     Erneut versuchen.
                 </button>
+
             )}
 
-            {/* Die Nachrichteneingabe bleibt am unteren Rand. */}
             <form
                 noValidate
                 onSubmit={form.handleSubmit(submit)}
                 className="shrink-0 border-t bg-card p-3 sm:p-4"
             >
 
-                <label htmlFor="inhalt" className="sr-only">
+                <label
+                    htmlFor="inhalt"
+                    className="sr-only"
+                >
                     Nachricht
                 </label>
 
@@ -617,6 +769,7 @@ export function Conversation({
                         }
                         className="mb-0.5 self-end"
                     >
+
                         <Send />
 
                         <span>
@@ -631,6 +784,7 @@ export function Conversation({
 
                 {(form.formState.errors.inhalt ||
                     form.formState.errors.root) && (
+
                     <p
                         id="inhalt-error"
                         role="alert"
@@ -639,6 +793,7 @@ export function Conversation({
                         {form.formState.errors.inhalt?.message ??
                             form.formState.errors.root?.message}
                     </p>
+
                 )}
 
                 <p
