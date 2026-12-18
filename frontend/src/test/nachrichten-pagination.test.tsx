@@ -16,9 +16,12 @@ import {
 
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import type { InfiniteData } from '@tanstack/react-query';
+import type {
+    InfiniteData,
+    QueryClient,
+} from '@tanstack/react-query';
 
-import { InboxPage } from '@/features/unterhaltungen/InboxPage';
+import { ChatPage } from '@/features/unterhaltungen/ChatPage';
 import { apiBase } from '@/app/config/env';
 import { db } from '@/mocks/data';
 
@@ -66,7 +69,7 @@ function oeffnePostfach() {
         [
             {
                 path: '/nachrichten/:id',
-                element: <InboxPage />,
+                element: <ChatPage />,
             },
         ],
     );
@@ -180,19 +183,25 @@ async function aeltereLaden() {
     });
 }
 
-async function aktualisieren(
-    user: ReturnType<typeof userEvent.setup>,
-) {
+async function aktualisieren(client: QueryClient) {
 
-    const button = await screen.findByRole('button', {
-        name: 'Aktualisieren',
+    await act(async () => {
+
+        await Promise.all([
+
+            client.invalidateQueries({
+                queryKey: ['unterhaltungen'],
+                exact: true,
+            }),
+
+            client.invalidateQueries({
+                queryKey: ['nachrichten', 1],
+                exact: true,
+            }),
+
+        ]);
+
     });
-
-    await waitFor(() =>
-        expect(button).toBeEnabled(),
-    );
-
-    await user.click(button);
 }
 
 describe('Nachrichten-Pagination und Lesestatus', () => {
@@ -275,9 +284,7 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
 
         const daten = testNachrichten(55);
 
-        const user = userEvent.setup();
-
-        oeffnePostfach();
+        const { client } = oeffnePostfach();
 
         await warteAufNachricht('Nachricht 55');
 
@@ -296,7 +303,7 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
             erwarteteNachrichten(1, 55),
         );
 
-        await aktualisieren(user);
+        await aktualisieren(client);
 
         await warteAufNachricht('Nachricht 56');
 
@@ -365,8 +372,6 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
 
         daten[1]!.gelesen = false;
 
-        const user = userEvent.setup();
-
         const { client } = oeffnePostfach();
 
         await warteAufNachricht('Nachricht 2');
@@ -392,7 +397,7 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
             gelesen: false,
         });
 
-        await aktualisieren(user);
+        await aktualisieren(client);
 
         await warteAufNachricht('Nachricht 3');
 
@@ -597,20 +602,15 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
         const eigene = db.accounts[0]!.user;
 
         daten[0]!.absender = eigene;
-
         daten[0]!.gelesen = false;
 
         daten[1]!.absender = eigene;
-
         daten[1]!.gelesen = true;
 
         daten[2]!.absender = db.accounts[1]!.user;
-
         daten[2]!.gelesen = true;
 
-        const user = userEvent.setup();
-
-        oeffnePostfach();
+        const { client } = oeffnePostfach();
 
         await warteAufNachricht('Nachricht 1');
 
@@ -619,41 +619,48 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
                 .getByText(inhalt, { exact: true })
                 .parentElement!;
 
-        expect(
-            within(blase('Nachricht 1')).getByRole('img', {
-                name: 'Gesendet',
-            }),
-        ).toHaveClass('text-muted-foreground');
 
-        expect(
-            within(blase('Nachricht 2')).getByRole('img', {
-                name: 'Gelesen',
-            }),
-        ).toHaveClass(
-            'text-blue-600',
-            'dark:text-blue-400',
-        );
+        await waitFor(() => {
 
-        expect(
-            within(blase('Nachricht 3')).queryByRole('img'),
-        ).not.toBeInTheDocument();
 
-        expect(
-            within(verlauf()).queryByText('Gesendet', {
-                exact: true,
-            }),
-        ).not.toBeInTheDocument();
+            expect(
+                within(blase('Nachricht 1')).getByRole('img', {
+                    name: 'Gesendet',
+                }),
+            ).toHaveClass('text-muted-foreground');
 
-        expect(
-            within(verlauf()).queryByText('Gelesen', {
-                exact: true,
-            }),
-        ).not.toBeInTheDocument();
+            expect(
+                within(blase('Nachricht 2')).getByRole('img', {
+                    name: 'Gelesen',
+                }),
+            ).toHaveClass(
+                'text-blue-600',
+                'dark:text-blue-400',
+            );
 
+
+            expect(
+                within(blase('Nachricht 3')).queryByRole('img'),
+            ).not.toBeInTheDocument();
+
+
+            expect(
+                within(verlauf()).queryByText('Gesendet', {
+                    exact: true,
+                }),
+            ).not.toBeInTheDocument();
+
+            expect(
+                within(verlauf()).queryByText('Gelesen', {
+                    exact: true,
+                }),
+            ).not.toBeInTheDocument();
+
+        });
 
         daten[0]!.gelesen = true;
 
-        await aktualisieren(user);
+        await aktualisieren(client);
 
         await waitFor(() => {
 
@@ -661,15 +668,18 @@ describe('Nachrichten-Pagination und Lesestatus', () => {
                 within(blase('Nachricht 1')).getByRole('img', {
                     name: 'Gelesen',
                 }),
-            ).toHaveClass('text-blue-600');
+            ).toHaveClass(
+                'text-blue-600',
+                'dark:text-blue-400',
+            );
+
+            expect(
+                within(blase('Nachricht 1')).queryByRole('img', {
+                    name: 'Gesendet',
+                }),
+            ).not.toBeInTheDocument();
 
         });
-
-        expect(
-            within(blase('Nachricht 1')).queryByRole('img', {
-                name: 'Gesendet',
-            }),
-        ).not.toBeInTheDocument();
 
     });
 

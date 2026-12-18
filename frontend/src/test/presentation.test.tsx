@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ChatPage } from '@/features/unterhaltungen/ChatPage';
 import { Field, Input } from '@/components/shared/common';
 import { Dialog } from '@/components/ui/dialog';
 import { DiscoverPage } from '@/features/anzeigen/DiscoverPage';
@@ -60,35 +61,86 @@ describe('Zugängliche Darstellung', () => {
     expect(screen.getByRole('textbox', { name: 'Anzeigen suchen' })).toBeVisible();
   });
 
-  it('aktualisiert beim manuellen Neuladen auch das geöffnete Gespräch', async () => {
+  it('lädt beim erneuten Öffnen einer Unterhaltung neue Nachrichten', async () => {
+
     db.sessionId = 1;
+
     db.conversations[0]!.nachrichten.forEach((message) => {
       message.gelesen = true;
     });
+
     const user = userEvent.setup();
-    renderPage(<p />, '/nachrichten/1', [{ path: '/nachrichten/:id', element: <InboxPage /> }]);
-    const history = await screen.findByRole('region', { name: 'Nachrichtenverlauf' });
+
+    const { router } = renderPage(
+        <p />,
+        '/nachrichten/1',
+        [
+          {
+            path: '/nachrichten',
+            element: <InboxPage />,
+          },
+          {
+            path: '/nachrichten/:id',
+            element: <ChatPage />,
+          },
+        ],
+    );
+
+    await screen.findByRole('region', {
+      name: 'Nachrichtenverlauf',
+    });
+
     const conversation = db.conversations[0]!;
+
     const last = conversation.nachrichten.at(-1)!;
+
     conversation.nachrichten.push({
       ...last,
       id: 9999,
       inhalt: 'Eine neu eingetroffene Antwort.',
       gelesen: true,
     });
-    const refresh = await screen.findByRole('button', {
-      name: 'Aktualisieren',
+
+    await user.click(
+        screen.getByRole('link', {
+          name: 'Zurück zum Postfach',
+        }),
+    );
+
+    const liste = await screen.findByRole('navigation', {
+      name: 'Unterhaltungen',
     });
 
-    await waitFor(() =>
-        expect(refresh).toBeEnabled(),
-    );
+    expect(router.state.location.pathname)
+        .toBe('/nachrichten');
 
-    await user.click(refresh);
-    expect(await within(history).findByText('Eine neu eingetroffene Antwort.')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Zurück zum Postfach' })).toHaveAttribute(
-      'href',
-      '/nachrichten',
-    );
+    const link = within(liste)
+        .getAllByRole('link')
+        .find(
+            (element) =>
+                element.getAttribute('href') === '/nachrichten/1',
+        );
+
+    expect(link).toBeDefined();
+
+    await user.click(link!);
+
+    await waitFor(() => {
+
+      const history = screen.getByRole('region', {
+        name: 'Nachrichtenverlauf',
+      });
+
+      expect(
+          within(history).getByText(
+              'Eine neu eingetroffene Antwort.',
+          ),
+      ).toBeVisible();
+
+    });
+
+    expect(router.state.location.pathname)
+        .toBe('/nachrichten/1');
+
   });
 });

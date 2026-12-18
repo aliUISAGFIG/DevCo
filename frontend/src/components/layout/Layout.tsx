@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Moon,
@@ -67,10 +67,14 @@ export function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Nachrichten erhalten ein eigenes, vollflächiges Layout.
-  const nachrichtenAnsicht =
-      location.pathname === '/nachrichten' ||
-      location.pathname.startsWith('/nachrichten/');
+  const chatAnsicht = Boolean(
+      matchPath('/nachrichten/:id', location.pathname) ||
+      matchPath('/nachrichten/neu/:anzeigenId', location.pathname),
+  );
+
+  const nachrichtenAnsicht = Boolean(
+      matchPath('/nachrichten', location.pathname),
+  );
 
   const [mobile, setMobile] = useState(false);
   const [logoutPending, setLogoutPending] = useState(false);
@@ -151,6 +155,20 @@ export function Layout() {
         ]
         : []),
   ];
+
+  if (chatAnsicht) {
+    return (
+        <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex h-dvh min-h-0 min-w-0 w-full flex-col overflow-hidden outline-none"
+        >
+          <Suspense fallback={<Skeleton />}>
+            <Outlet />
+          </Suspense>
+        </main>
+    );
+  }
 
   return (
       <div

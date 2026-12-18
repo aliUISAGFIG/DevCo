@@ -7,8 +7,6 @@ import {
     useRef,
 } from 'react';
 
-import { Link } from 'react-router';
-
 import {
     useMutation,
     useQuery,
@@ -19,7 +17,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import {
-    ArrowUpRight,
     Check,
     CheckCheck,
     LoaderCircle,
@@ -37,18 +34,9 @@ import { cn } from '@/lib/utils';
 import { Avatar, ErrorState, Skeleton } from '@/components/shared/common';
 import { Button } from '@/components/ui/button';
 
-import type {
-    Nachricht,
-    UnterhaltungVorschau,
-} from '@/types/api';
+import type { Nachricht } from '@/types/api';
 
-export function Conversation({
-                                 id,
-                                 preview,
-                             }: {
-    id: number;
-    preview?: UnterhaltungVorschau;
-}) {
+export function Conversation({ id }: { id: number }) {
 
     const me = useMe();
     const client = useQueryClient();
@@ -446,43 +434,6 @@ export function Conversation({
 
     return (
         <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
-
-            <header className="flex shrink-0 flex-wrap items-center gap-3 border-b bg-card p-3 sm:px-5 sm:py-4">
-
-                {preview && (
-                    <>
-
-                        <Avatar name={preview.anderePerson.anzeigename} />
-
-                        <div className="min-w-0 flex-1">
-
-                            <Link
-                                className="text-sm font-semibold hover:text-primary"
-                                to={`/profile/${preview.anderePerson.id}`}
-                            >
-                                {preview.anderePerson.anzeigename}
-                            </Link>
-
-                            <p className="mt-1 truncate text-xs text-muted-foreground">
-                                {preview.anzeige.titel}
-                            </p>
-
-                        </div>
-
-                        <Link
-                            to={`/anzeigen/${preview.anzeige.id}`}
-                            aria-label="Anzeige ansehen"
-                            className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-xs text-primary hover:bg-accent"
-                        >
-                            Anzeige ansehen
-
-                            <ArrowUpRight size={17} />
-                        </Link>
-
-                    </>
-                )}
-
-            </header>
 
             <div
                 ref={verlauf}

@@ -1,12 +1,11 @@
 import {useState} from 'react';
 import {Link, Navigate} from 'react-router';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
-import {ArrowUpRight, MessageSquare, Send} from 'lucide-react';
+import {MessageSquare, Send} from 'lucide-react';
 
 import {api} from '@/api/endpoints';
 import {useAnzeige, useMe} from '@/api/queries';
 import {
-    Avatar,
     EmptyState,
     ErrorState,
     Skeleton,
@@ -158,32 +157,6 @@ export function NeueUnterhaltung({
     return (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
 
-            {/* Gesprächspartner und zugehörige Anzeige. */}
-            <header className="flex shrink-0 flex-wrap items-center gap-3 border-b p-4">
-
-                <Avatar name={a.eigentuemer.anzeigename}/>
-
-                <div className="min-w-0 flex-1">
-
-                    <h2 className="truncate font-semibold">
-                        {a.eigentuemer.anzeigename}
-                    </h2>
-
-                    <p className="truncate text-xs text-muted-foreground">
-                        {a.titel}
-                    </p>
-
-                </div>
-
-                <Button variant="outline" size="sm" asChild>
-                    <Link to={`/anzeigen/${a.id}`}>
-                        Anzeige
-                        <ArrowUpRight/>
-                    </Link>
-                </Button>
-
-            </header>
-
             {/* Noch keine Nachrichten vorhanden. */}
             <div
                 className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto bg-background/50 p-4 text-center">
@@ -202,7 +175,7 @@ export function NeueUnterhaltung({
 
             {/* Eingabe ausschließlich im Nachrichtenbereich. */}
             <form
-                className="shrink-0 space-y-3 border-t p-4"
+                className="shrink-0 space-y-3 border-t bg-card p-3 sm:p-4"
                 onSubmit={(event) => {
 
                     event.preventDefault();
@@ -224,14 +197,14 @@ export function NeueUnterhaltung({
                     Nachricht
                 </label>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="flex min-w-0 items-end gap-2 sm:gap-3">
 
                     <textarea
                         id="ersteNachricht"
                         rows={2}
                         maxLength={2000}
                         required
-                        className="field min-h-16 max-h-40 flex-1 resize-y"
+                        className="field min-h-11 max-h-32 flex-1 resize-none"
                         placeholder="Schreib eine Nachricht …"
                         value={inhalt}
                         readOnly={start.isPending || !!chatId}
@@ -271,8 +244,7 @@ export function NeueUnterhaltung({
                             role="status"
                             className="text-xs text-muted-foreground"
                         >
-                            Bitte aktualisiere das Postfach,
-                            bevor du sendest.
+                            Das Postfach muss vor dem Versand erfolgreich geprüft sein.
                         </p>
                     )}
 
