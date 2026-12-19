@@ -36,3 +36,21 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# Private Schluessel, lokale Sicherungen und Archive
+.envrc
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+id_rsa
+id_ed25519
+
+*.dump
+*.backup
+*.sql.gz
+*.zip
