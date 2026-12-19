@@ -1,0 +1,97 @@
+name: Edameh CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend - Tests und Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Quellcode auschecken
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Java 25 einrichten
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: |
+            backend/pom.xml
+            backend/.mvn/wrapper/maven-wrapper.properties
+
+      - name: Laufzeit und Docker pruefen
+        run: |
+          java -version
+          docker version
+
+      - name: Backend testen und JAR bauen
+        run: bash ./mvnw -B -ntp clean verify
+
+      - name: Surefire-Berichte sichern
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-testberichte
+          path: backend/target/surefire-reports/*.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+  frontend:
+    name: Frontend - Tests, Lint und Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Quellcode auschecken
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Abhaengigkeiten installieren
+        run: npm ci --include=dev --include=optional
+
+      - name: Frontend testen
+        run: npm test
+
+      - name: Lint ausfuehren
+        run: npm run lint
+
+      - name: Frontend bauen
+        env:
+          VITE_USE_MOCK_API: 'false'
+          VITE_API_BASE_URL: ''
+        run: npm run build
