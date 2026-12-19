@@ -23,19 +23,19 @@ public abstract class AbstractPostgresIntegrationTest {
     @DynamicPropertySource
     static void postgresProperties(DynamicPropertyRegistry registry) {
 
-        // آدرس اتصال PostgreSQL آزمایشی
+
         registry.add(
                 "spring.datasource.url",
                 POSTGRES::getJdbcUrl
         );
 
-        // نام کاربری دیتابیس آزمایشی
+
         registry.add(
                 "spring.datasource.username",
                 POSTGRES::getUsername
         );
 
-        // رمز دیتابیس آزمایشی
+
         registry.add(
                 "spring.datasource.password",
                 POSTGRES::getPassword
