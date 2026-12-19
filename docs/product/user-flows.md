@@ -155,7 +155,7 @@ Ergebnis vorhanden?
 
 ## Flow 4 – Kontakt aufnehmen und Nachrichten schreiben
 
-Ziel-UI ab Schritt 15.3 B.2 (korrigierte Anforderung, Implementierung und Abnahme offen):
+UI ab Schritt 15.3 B.2 (laut Entwickler abgenommen):
 
 ```text
 Nutzer klickt „Nachricht senden“ auf fremder aktiver Anzeigenkarte oder Anzeigendetails
@@ -211,6 +211,7 @@ Anzeige auswählen
 Eigene Anzeigendetails
   ├─ bearbeiten
   ├─ schließen
+  ├─ reaktivieren (CLOSED)
   └─ löschen
 ```
 
@@ -234,6 +235,22 @@ Unter „Meine Anzeigen“ behalten
 ```
 
 Bestehende Unterhaltungen bleiben verfügbar; neue Unterhaltungen sind nicht mehr möglich.
+
+### Anzeige reaktivieren (B.6, geplant)
+
+```text
+Eigene CLOSED-Anzeige
+  ↓
+Reaktivieren bestätigen
+  ↓
+POST /api/anzeigen/{id}/reaktivieren → 204
+  ↓
+Status = ACTIVE, geschlossen_am = NULL
+  ↓
+Wieder in öffentlicher Liste und unter eigenen aktiven Anzeigen
+```
+
+Nur der Eigentümer, keine Wiederherstellung soft-gelöschter Anzeigen. Bereits vorhandene Unterhaltungen bleiben erhalten, neue Anfragen sind wieder möglich. Die ursprüngliche Erstellungszeit bleibt unverändert.
 
 ### Anzeige löschen
 
@@ -278,3 +295,8 @@ Profil bearbeiten
 Der Anzeigename darf zusammen mit den Profilinformationen über `PUT /api/profile/ich` bearbeitet werden. Er muss 3–50 Zeichen lang sein und wird weiterhin in `benutzer.anzeigename` gespeichert.
 
 Andere Benutzer können ein öffentliches Profil über die Benutzer-ID ansehen. E-Mail-Adresse und andere Anmeldedaten werden dort nicht ausgegeben.
+
+
+## Flow 7 – Ungelesene Nachrichten erkennen (B.6, geplant)
+
+Angemeldeter Benutzer außerhalb der Nachrichtenrouten → GET `/api/unterhaltungen/ungelesen` sofort und alle zehn Sekunden bei sichtbarem Tab → bei `true` roter Punkt am Nachrichten-Link (mobil zusätzlich am Menü) → Nutzer öffnet das Postfach (Punkt nur visuell ausgeblendet) → ungelesene Unterhaltung öffnen → bestehender PATCH markiert empfangene Nachrichten als gelesen → beim Verlassen des Nachrichtenbereichs erneuter GET → Punkt bleibt nur bei weiteren ungelesenen Nachrichten. Kein GET als Gast, kein Hintergrund-Polling, kein automatisches Markieren durch den Indikator selbst.

@@ -145,7 +145,8 @@ Eine `Anzeige` repräsentiert ein Kooperationsgesuch.
 ### Geschäftsregeln
 
 - Neue Anzeigen starten mit `ACTIVE`.
-- Nur der Eigentümer darf bearbeiten, schließen oder löschen.
+- Nur der Eigentümer darf bearbeiten, schließen, reaktivieren oder löschen.
+- B.6 (geplant): Reaktivierung einer nicht gelöschten `CLOSED`-Anzeige setzt den Status auf `ACTIVE`, `geschlossenAm` auf `null` und aktualisiert `aktualisiertAm`. Erneute Reaktivierung von `ACTIVE` ist ein No-op. Erstellungszeit, ID und Beziehungen bleiben erhalten. Soft Delete ist nicht rückgängig zu machen.
 - `VOR_ORT` und `HYBRID` benötigen einen Standort.
 - Aktive, nicht gelöschte Anzeigendetails sind öffentlich sichtbar.
 - Geschlossene, nicht gelöschte Anzeigen erscheinen nicht in der öffentlichen Liste. Ihre Details sind nur für den Eigentümer und Benutzer sichtbar, die bereits Teilnehmer einer Unterhaltung zu dieser Anzeige sind.
@@ -246,3 +247,8 @@ Anzeige 1 ─────────── 0..* Unterhaltung
 Unterhaltung 1 ────── 1..* Nachricht
 Benutzer 1 ────────── 0..* Nachricht (als Absender)
 ```
+
+
+### Ungelesen-Indikator (B.6, geplant)
+
+Der Indikator ist kein eigenes Domain-Objekt: `ungelesen` ist eine abgeleitete boolesche Eigenschaft aus den empfangenen, ungelesenen Nachrichten eigener Unterhaltungen. Der GET verändert keine Entitäten. Auch nach Schließen oder Soft Delete der Anzeige bleiben diese Unterhaltungen berücksichtigt.

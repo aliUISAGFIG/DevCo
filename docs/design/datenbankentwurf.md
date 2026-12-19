@@ -98,7 +98,7 @@ Die Längenangaben dienen als verbindliche Grundlage für Validierung und Datenb
 |status|VARCHAR(20)|NOT NULL|`ACTIVE` oder `CLOSED`|
 |erstellt\_am|TIMESTAMP|NOT NULL|Erstellung|
 |aktualisiert\_am|TIMESTAMP|NOT NULL|Letzte Änderung|
-|geschlossen\_am|TIMESTAMP|optional|Zeitpunkt des Schließens|
+|geschlossen\_am|TIMESTAMP|optional|Zeitpunkt des aktuellen Schließens; bei Reaktivierung NULL|
 |geloescht\_am|TIMESTAMP|optional|Zeitpunkt des Soft Deletes|
 
 ### Erlaubte Werte
@@ -135,6 +135,7 @@ Die Längenangaben dienen als verbindliche Grundlage für Validierung und Datenb
 * Bei `VOR\\\_ORT` und `HYBRID` ist `standort` erforderlich.
 * Neue Anzeigen erhalten `ACTIVE`.
 * Geschlossene Anzeigen setzen `geschlossen\\\_am`.
+* B.6 (geplant): Bei Reaktivierung einer geschlossenen, nicht gelöschten Anzeige wird `status = ACTIVE`, `geschlossen_am = NULL`, `aktualisiert_am = jetzt` gesetzt. `erstellt_am` und Beziehungen bleiben unverändert. Keine Migration.
 * Löschen erfolgt als Soft Delete über `geloescht\\\_am`.
 * Gelöschte Anzeigen werden in normalen Benutzerabfragen ausgeschlossen.
 * Anzeigendetails mit `status = ACTIVE` und ohne `geloescht\\\_am` sind öffentlich sichtbar.
@@ -241,3 +242,8 @@ Für ein Profil sind im MVP höchstens 20 Technologien vorgesehen.
 
 Die konkrete Umsetzung erfolgt mit Flyway.
 
+
+
+### Ungelesen-Indikator (B.6, geplant)
+
+`SELECT EXISTS` über `unterhaltungen` und `nachrichten` prüft ausschließlich die Teilnahme des angemeldeten Benutzers, den jeweils anderen Teilnehmer als Absender und `gelesen = false`. Keine Filterung nach Anzeigenstatus oder Soft Delete. Die vorhandenen Indizes aus V6 (`idx_unterhaltungen_eigentuemer_id`, `idx_unterhaltungen_interessent_id`, partieller `idx_nachrichten_ungelesen`) stehen zur Verfügung; die tatsächliche Abfrageplanung ist von PostgreSQL abhängig. Keine neue Tabelle, Migration oder Benachrichtigungsspalte.

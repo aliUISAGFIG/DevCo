@@ -225,6 +225,20 @@ public class AnzeigeService {
 
     }
 
+    @Transactional
+    public void anzeigeReaktivieren(
+            Long anzeigeId,
+            Long benutzerId
+    ) {
+
+        Anzeige anzeige = ladeEigeneAnzeige(
+                anzeigeId,
+                benutzerId
+        );
+
+        anzeige.reaktivieren();
+    }
+
 
     //________________________________________________________________Hilfsmethoden________________________________________________________________________
     private Kategorie ladeKategorie(Long kategorieId) {

@@ -9,6 +9,7 @@ import de.edameh.nachricht.domain.Nachricht;
 import de.edameh.nachricht.dto.NachrichtEingabeRequest;
 import de.edameh.nachricht.repository.NachrichtRepository;
 import de.edameh.unterhaltung.domain.Unterhaltung;
+import de.edameh.unterhaltung.dto.UngeleseneNachrichtenResponse;
 import de.edameh.unterhaltung.dto.UnterhaltungStartResponse;
 import de.edameh.unterhaltung.exception.AnzeigeNichtVerfuegbarException;
 import de.edameh.unterhaltung.repository.UnterhaltungRepository;
@@ -126,6 +127,24 @@ public class UnterhaltungService {
         }
 
         return alsStartErgebnis(unterhaltung, true);
+    }
+
+    @Transactional(readOnly = true)
+    public UngeleseneNachrichtenResponse hatUngeleseneNachrichten(Long benutzerId) {
+
+        if (benutzerId == null ||
+                !benutzerRepository.existsById(benutzerId)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Anmeldung erforderlich."
+            );
+        }
+
+        return unterhaltungUebersichtRepository
+                .hatUngeleseneNachrichten(benutzerId);
+
+
     }
 
     @Transactional(readOnly = true)

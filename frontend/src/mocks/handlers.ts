@@ -822,7 +822,23 @@ export const handlers = [
       status: 204,
     });
   }),
+  handler('post', '/anzeigen/:id/reaktivieren', (_, p) => {
 
+    const a = ownAd(Number(p.id));
+
+    if (a.data.status === 'CLOSED') {
+
+      a.data.status = 'ACTIVE';
+
+      a.data.aktualisiertAm =
+          new Date().toISOString();
+    }
+
+    return new HttpResponse(null, {
+      status: 204,
+    });
+
+  }),
   handler('delete', '/anzeigen/:id', (_, p) => {
     ownAd(Number(p.id)).geloeschtAm =
         new Date().toISOString();
@@ -939,7 +955,37 @@ export const handlers = [
             ),
     );
   }),
+  handler('get', '/unterhaltungen/ungelesen', () => {
 
+    const user = current();
+
+    const ungelesen = db.conversations.some((c) => {
+
+      if (
+          ![c.eigentuemerId, c.interessentId]
+              .includes(user.id)
+      ) {
+        return false;
+      }
+
+      const anderePersonId =
+          c.eigentuemerId === user.id
+              ? c.interessentId
+              : c.eigentuemerId;
+
+      return c.nachrichten.some(
+          (m) =>
+              !m.gelesen &&
+              m.absender.id === anderePersonId,
+      );
+
+    });
+
+    return HttpResponse.json({
+      ungelesen,
+    });
+
+  }),
   handler('get', '/unterhaltungen/:id', (_, p) => {
     conversation(Number(p.id));
 

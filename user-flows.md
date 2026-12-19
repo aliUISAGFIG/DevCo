@@ -155,27 +155,35 @@ Ergebnis vorhanden?
 
 ## Flow 4 – Kontakt aufnehmen und Nachrichten schreiben
 
+UI ab Schritt 15.3 B.2 (laut Entwickler abgenommen):
+
 ```text
-Nutzer klickt „Nachricht senden“ auf fremder aktiver Anzeigenkarte/Detailseite
+Nutzer klickt „Nachricht senden“ auf fremder aktiver Anzeigenkarte oder Anzeigendetails
   ↓
-SPA /nachrichten/neu/:anzeigenId (B.2, laut Entwickler abgenommen)
+SPA-Route /nachrichten/neu/{anzeigenId}
   ↓
 Angemeldet?
   ├─ Nein → Anmeldung → zurück zum Chat-Einstieg
-  └─ Ja → Anzeige und Postfach prüfen
-       ├─ Eigene / unzugängliche Anzeige → kein Start
-       ├─ Bestehende Unterhaltung → direkt öffnen
-       └─ Fremde aktive Anzeige ohne Unterhaltung → lokaler Entwurf im Postfach
-           ↓
-           Erste Textnachricht verfassen und senden (CSRF + Kontobindung)
-           ↓
-           Start-POST
-           ├─ 201 → atomarer Start und erste Nachricht → echte Unterhaltung
-           ├─ 200 → keine weitere Nachricht, Entwurf erhalten, Link zum bestehenden Chat
-           └─ Fehler → Entwurf erhalten, Fehlermeldung
+  └─ Ja
+       ↓
+Anzeige und Postfach prüfen (kein Start-POST)
+  ├─ Eigene / unzugängliche Anzeige → kein Start
+  ├─ Bestehende Unterhaltung → /nachrichten/{id}
+  └─ Fremde aktive Anzeige ohne Unterhaltung
+       ↓
+Chat-Entwurf im Postfach öffnen (auch bei leerem Postfach)
+       ↓
+Erste Nachricht im Chat verfassen und Senden (CSRF + Kontobindung)
+       ↓
+POST /api/anzeigen/{anzeigeId}/unterhaltungen
+  ├─ 201 → Unterhaltung und erste Nachricht atomar erstellt → /nachrichten/{id}
+  ├─ 200 → bereits vorhanden, keine erneute Nachricht → Hinweis und Link
+  └─ Fehler → Entwurf behalten, kein automatisches Wiederholen
 ```
 
-B.3 (laut Entwickler abgenommen): Vollflaechiger Chat, getrennte Scrollbereiche, kein Erfolgstoast beim Senden. B.4 (geplant): grauer Einzelhaken bzw. blauer Doppelhaken innerhalb eigener Nachrichtenblasen, entsprechend dem Serverwert. Beim Scrollen nach oben aeltere Seiten automatisch laden; kein normaler Ladebutton. Bei Fehler expliziter Retry, bisheriger Verlauf bleibt. Lesestatus wird nach erneutem Abruf sichtbar; keine Live-Garantie.
+Kein Eingabefeld auf der Anzeige, kein Kontakt-Dialog. Nur der Versand erzeugt eine Unterhaltung. Bei einer zwischenzeitlich entstandenen Unterhaltung (200) bleibt der Entwurf sichtbar und kopierbar. Der Benutzer entscheidet selbst, ob er ihn im bestehenden Gespräch versendet. Beim Laden oder Fehler der Unterhaltungsliste ist der Versand gesperrt. Die HTTP- und Geschäftsregeln ändern sich nicht.
+
+Ab geplantem Schritt B.5 wird der Chat-Entwurf ebenso wie der bestehende Chat als eigenstaendige Vollbildseite angezeigt. `/nachrichten` enthaelt ausschliesslich die Liste. Der Zurueck-Pfeil fuehrt immer dorthin, Home zu `/`. Keine Hauptnavigation oder Seitenleiste im Chat; kein zusaetzlicher Start-POST. Die Nachrichten werden beim erneuten Oeffnen oder Reload erneut abgefragt; Read-PATCH, Infinite Scroll und Fehler-Retry bleiben unveraendert. Die B.5-Abnahme steht aus.
 
 ### Geschäftsregeln
 

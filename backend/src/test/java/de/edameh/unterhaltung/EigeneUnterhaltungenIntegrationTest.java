@@ -25,7 +25,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import static org.hamcrest.Matchers.nullValue;
+
+import jakarta.servlet.http.Cookie;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static de.edameh.testsupport.KontobindungsTesthilfe.authentication;
 import static org.springframework.test.web.servlet.request
@@ -206,6 +211,7 @@ public class EigeneUnterhaltungenIntegrationTest extends AbstractPostgresIntegra
                 .andExpect(jsonPath("$[0].ungeleseneNachrichten")
                         .value(0));
     }
+
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
@@ -458,6 +464,160 @@ public class EigeneUnterhaltungenIntegrationTest extends AbstractPostgresIntegra
                         .value(vierteUnterhaltung));
     }
 
+    @Test
+    void ungelesenErfordertAnmeldung()
+            throws Exception {
+
+        mvc.perform(
+                        get("/api/unterhaltungen/ungelesen")
+                )
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void ohneUngeleseneNachrichtenIstIndikatorFalsch()
+            throws Exception {
+
+        // Ein Benutzer ohne ungelesene Nachrichten erhält false.
+        pruefeUngelesen(max.getId(), false);
+    }
+
+    @Test
+    void indikatorBeruecksichtigtNurEmpfangeneNachrichtenEigenerUnterhaltungen()
+            throws Exception {
+
+        // Erstellt eine Unterhaltung zwischen Max und Leon.
+        Long id = erstelleUnterhaltung(
+                anzeigeMaxId,
+                max.getId(),
+                leon.getId(),
+                BASIS
+        );
+
+        // Leon sendet eine ungelesene Nachricht an Max.
+        erstelleNachricht(
+                id,
+                leon.getId(),
+                "Neue Nachricht von Leon",
+                BASIS.plusMinutes(1),
+                false
+        );
+
+        // Nur der Empfänger besitzt eine ungelesene Nachricht.
+        pruefeUngelesen(max.getId(), true);
+        pruefeUngelesen(leon.getId(), false);
+        pruefeUngelesen(david.getId(), false);
+
+        // Eine fremde Benutzer-ID im Request darf nicht verwendet werden.
+        mvc.perform(
+                        get("/api/unterhaltungen/ungelesen")
+                                .param(
+                                        "benutzerId",
+                                        max.getId().toString()
+                                )
+                                .with(authentication(
+                                        anmeldung(david.getId())
+                                ))
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.ungelesen").value(false)
+                );
+
+        // Ein GET-Aufruf darf Nachrichten nicht als gelesen markieren.
+        pruefeUngelesen(max.getId(), true);
+
+        // Max sendet ebenfalls eine Nachricht an Leon.
+        erstelleNachricht(
+                id,
+                max.getId(),
+                "Antwort von Max",
+                BASIS.plusMinutes(2),
+                false
+        );
+
+        pruefeUngelesen(leon.getId(), true);
+
+        Cookie csrf = mvc.perform(get("/api/csrf"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getCookie("XSRF-TOKEN");
+
+        assertNotNull(csrf);
+
+        // Max markiert seine empfangenen Nachrichten als gelesen.
+        mvc.perform(
+                        patch(
+                                "/api/unterhaltungen/{id}/gelesen",
+                                id
+                        )
+                                .with(authentication(
+                                   anmeldung(max.getId())
+                                ))
+                                .cookie(csrf)
+                                .header(
+                                  "X-XSRF-TOKEN",
+                                   csrf.getValue()
+                                )
+                )
+                .andExpect(status().isNoContent());
+
+        // Nur der Ungelesen-Status von Max darf sich ändern.
+        pruefeUngelesen(max.getId(), false);
+        pruefeUngelesen(leon.getId(), true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void indikatorBleibtBeiGeschlossenenOderGeloeschtenAnzeigenErhalten(
+            boolean geloescht
+    ) throws Exception {
+
+        // Erstellt eine Unterhaltung mit einer ungelesenen Nachricht.
+        Long id = erstelleUnterhaltung(
+                anzeigeMaxId,
+                max.getId(),
+                leon.getId(),
+                BASIS
+        );
+
+        erstelleNachricht(
+                id,
+                leon.getId(),
+                "Nachricht zur Anzeige",
+                BASIS.plusMinutes(1),
+                false
+        );
+
+
+        jdbcTemplate.update("""
+            UPDATE anzeigen
+            SET status = 'CLOSED',
+                geschlossen_am = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+                anzeigeMaxId
+        );
+
+
+        if (geloescht) {
+
+            jdbcTemplate.update("""
+                UPDATE anzeigen
+                SET geloescht_am = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """,
+                    anzeigeMaxId
+            );
+        }
+
+        // Bestehende Unterhaltungen bleiben weiterhin relevant.
+        pruefeUngelesen(max.getId(), true);
+
+        pruefeUngelesen(leon.getId(), false);
+    }
+
 
     //----------------------------------------Hilfsmethoden----------------------------------------------------------
     private Benutzer neuerBenutzer(String anzeigename) {
@@ -496,6 +656,23 @@ public class EigeneUnterhaltungenIntegrationTest extends AbstractPostgresIntegra
                         Set.of(technologie)
                 )
         );
+    }
+
+    private void pruefeUngelesen(
+            Long benutzerId,
+            boolean erwartet
+    ) throws Exception {
+
+        mvc.perform(
+                        get("/api/unterhaltungen/ungelesen")
+                                .with(authentication(
+                                        anmeldung(benutzerId)
+                                ))
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.ungelesen").value(erwartet)
+                );
     }
 
     private Long erstelleUnterhaltung(

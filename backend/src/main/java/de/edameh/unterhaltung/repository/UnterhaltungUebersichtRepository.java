@@ -1,5 +1,6 @@
 package de.edameh.unterhaltung.repository;
 
+import de.edameh.unterhaltung.dto.UngeleseneNachrichtenResponse;
 import de.edameh.unterhaltung.dto.UnterhaltungVorschauResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -107,5 +108,40 @@ public class UnterhaltungUebersichtRepository {
                     );
                 }
         );
+    }
+
+    /**
+     * Prüft die Existenz ungelesener Nachrichten,
+     * ohne Nachrichteninhalte zu laden.
+     */
+    public UngeleseneNachrichtenResponse hatUngeleseneNachrichten(Long benutzerId) {
+
+        String sql = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM unterhaltungen u
+                JOIN nachrichten n
+                    ON n.unterhaltung_id = u.id
+
+                WHERE (u.eigentuemer_id = :benutzerId
+                       OR u.interessent_id = :benutzerId)
+
+                  AND n.absender_id = CASE
+                      WHEN u.eigentuemer_id = :benutzerId
+                          THEN u.interessent_id
+                      ELSE u.eigentuemer_id
+                  END
+
+                  AND n.gelesen = false
+            )
+            """;
+
+        return new UngeleseneNachrichtenResponse(Boolean.TRUE.equals(
+                jdbcTemplate.queryForObject(
+                        sql,
+                        Map.of("benutzerId", benutzerId),
+                        Boolean.class
+                )
+        ));
     }
 }

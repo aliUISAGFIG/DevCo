@@ -13,8 +13,8 @@ import {
     useQueryClient,
 } from '@tanstack/react-query';
 
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import {useForm} from 'react-hook-form';
+import {zodResolver} from '@hookform/resolvers/zod';
 
 import {
     Check,
@@ -23,20 +23,20 @@ import {
     Send,
 } from 'lucide-react';
 
-import { motion } from 'motion/react';
-import { api } from '@/api/endpoints';
-import { useConversations, useMe, useMessages } from '@/api/queries';
-import { ApiError } from '@/api/client';
-import { nachrichtSchema } from '@/lib/validation';
-import { applyFormError } from '@/lib/form-errors';
-import { datum } from '@/lib/labels';
-import { cn } from '@/lib/utils';
-import { Avatar, ErrorState, Skeleton } from '@/components/shared/common';
-import { Button } from '@/components/ui/button';
+import {motion} from 'motion/react';
+import {api} from '@/api/endpoints';
+import {useConversations, useMe, useMessages} from '@/api/queries';
+import {ApiError} from '@/api/client';
+import {nachrichtSchema} from '@/lib/validation';
+import {applyFormError} from '@/lib/form-errors';
+import {datum} from '@/lib/labels';
+import {cn} from '@/lib/utils';
+import {Avatar, ErrorState, Skeleton} from '@/components/shared/common';
+import {Button} from '@/components/ui/button';
 
-import type { Nachricht } from '@/types/api';
+import type {Nachricht} from '@/types/api';
 
-export function Conversation({ id }: { id: number }) {
+export function Conversation({id}: { id: number }) {
 
     const me = useMe();
     const client = useQueryClient();
@@ -117,6 +117,10 @@ export function Conversation({ id }: { id: number }) {
                 client.invalidateQueries({
                     queryKey: ['unterhaltungen'],
                     exact: true,
+                }),
+
+                client.invalidateQueries({
+                    queryKey: ['unterhaltungen', 'ungelesen'],
                 }),
 
             ]);
@@ -202,7 +206,7 @@ export function Conversation({ id }: { id: number }) {
 
             if (!messages.isFetching) {
 
-                const { oben, hoehe } = scrollAnker.current;
+                const {oben, hoehe} = scrollAnker.current;
 
                 element.scrollTop = Math.max(
                     0,
@@ -244,7 +248,7 @@ export function Conversation({ id }: { id: number }) {
 
     const form = useForm<{ inhalt: string }>({
         resolver: zodResolver(nachrichtSchema),
-        defaultValues: { inhalt: '' },
+        defaultValues: {inhalt: ''},
     });
 
     const zugriffVerweigert =
@@ -311,7 +315,6 @@ export function Conversation({ id }: { id: number }) {
         let aktiv = true;
 
         const observer = new IntersectionObserver(
-
             (entries) => {
 
                 if (
@@ -327,7 +330,6 @@ export function Conversation({ id }: { id: number }) {
                 root: element,
                 rootMargin: '80px 0px 0px 0px',
             },
-
         );
 
         observer.observe(anfang);
@@ -427,7 +429,7 @@ export function Conversation({ id }: { id: number }) {
     ) {
         return (
             <div className="w-full overflow-y-auto p-5">
-                <Skeleton />
+                <Skeleton/>
             </div>
         );
     }
@@ -544,16 +546,16 @@ export function Conversation({ id }: { id: number }) {
                             )}
 
                             <motion.article
-                                initial={{ opacity: 0, y: 3 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.18 }}
+                                initial={{opacity: 0, y: 3}}
+                                animate={{opacity: 1, y: 0}}
+                                transition={{duration: 0.18}}
                                 className={cn(
                                     'flex w-full min-w-0 shrink-0 items-start gap-2 sm:gap-3',
                                     own && 'flex-row-reverse',
                                 )}
                             >
 
-                                <Avatar name={m.absender.anzeigename} />
+                                <Avatar name={m.absender.anzeigename}/>
 
                                 <div className="min-w-0 max-w-[80%] sm:max-w-[74%]">
 
@@ -721,7 +723,7 @@ export function Conversation({ id }: { id: number }) {
                         className="mb-0.5 self-end"
                     >
 
-                        <Send />
+                        <Send/>
 
                         <span>
               {form.formState.isSubmitting

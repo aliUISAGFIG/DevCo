@@ -2,6 +2,7 @@ package de.edameh.unterhaltung.controller;
 
 import de.edameh.auth.security.AngemeldeterBenutzer;
 import de.edameh.nachricht.dto.NachrichtEingabeRequest;
+import de.edameh.unterhaltung.dto.UngeleseneNachrichtenResponse;
 import de.edameh.unterhaltung.dto.UnterhaltungStartResponse;
 import de.edameh.unterhaltung.dto.UnterhaltungVorschauResponse;
 import de.edameh.unterhaltung.service.UnterhaltungService;
@@ -65,6 +66,25 @@ public class UnterhaltungController {
         }
         return unterhaltungService.eigeneUnterhaltungen(benutzerId.id());
 
+    }
+
+    /**
+     * Gibt den Ungelesen-Status des angemeldeten Benutzers zurück.
+     */
+    @GetMapping("/unterhaltungen/ungelesen")
+    public UngeleseneNachrichtenResponse ungeleseneNachrichten(
+            @AuthenticationPrincipal AngemeldeterBenutzer benutzer
+    ) {
+
+        if (benutzer == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Anmeldung erforderlich."
+            );
+        }
+
+        return unterhaltungService
+                .hatUngeleseneNachrichten(benutzer.id());
     }
 
     @GetMapping("/unterhaltungen/{id:[0-9]+}")

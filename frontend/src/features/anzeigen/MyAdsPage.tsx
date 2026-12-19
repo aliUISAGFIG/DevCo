@@ -29,7 +29,7 @@ export function MyAdsPage() {
       <PageHeader
         eyebrow="Dein Raum für Ideen"
         title="Meine Anzeigen"
-        description="Behalte deine Projekte im Blick. Hier kannst du sie bearbeiten, schließen oder löschen."
+        description="Behalte deine Projekte im Blick. Hier kannst du sie bearbeiten, schließen, reaktivieren oder löschen."
         action={
           <Button asChild>
             <Link to="/anzeigen/neu">

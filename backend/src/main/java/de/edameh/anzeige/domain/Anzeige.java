@@ -212,16 +212,28 @@ public class Anzeige {
         this.aktualisiertAm = LocalDateTime.now();
     }
 
-    public void schliessen(){
+    public void schliessen() {
 
-    if (this.status == Anzeigenstatus.CLOSED){
-        return;
+        if (this.status == Anzeigenstatus.CLOSED) {
+            return;
+        }
+
+        LocalDateTime jetzt = LocalDateTime.now();
+        this.status = Anzeigenstatus.CLOSED;
+        this.aktualisiertAm = jetzt;
+        this.geschlossenAm = jetzt;
+
+
     }
 
-    LocalDateTime jetzt = LocalDateTime.now();
-    this.status = Anzeigenstatus.CLOSED;
-    this.aktualisiertAm = jetzt;
-    this.geschlossenAm = jetzt;
+    public void reaktivieren() {
+
+        if (this.status == Anzeigenstatus.ACTIVE) {
+            return;
+        }
+        this.status = Anzeigenstatus.ACTIVE;
+        this.geschlossenAm = null;
+        this.aktualisiertAm = LocalDateTime.now();
 
 
     }

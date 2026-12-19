@@ -25,6 +25,8 @@
 21. Textnachrichten senden und lesen
 22. Gelesen-/Ungelesen-Status
 23. Kategorien und Technologien als serverseitig geladene Auswahldaten
+24. Reaktivieren geschlossener eigener Anzeigen (B.6, geplant)
+25. Einfacher Ungelesen-Indikator am Nachrichten-Link (B.6, geplant; keine Push-Benachrichtigungen)
 
 ## Feste MVP-Werte
 
@@ -66,7 +68,7 @@ Eine Anzeige kann eine, zwei oder alle drei Arbeitsweisen auswählen.
 - Videoanrufe
 - Gruppenchat
 - Profilbild-Upload
-- eigenes Benachrichtigungssystem / funktionale Notification-Bell
+- eigenes Benachrichtigungssystem / funktionale Notification-Bell (der einfache Ungelesen-Punkt aus B.6 ist davon ausgenommen)
 - Bewertungen / Sterne
 - Followers
 - Social Feed

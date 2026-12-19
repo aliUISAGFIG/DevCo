@@ -47,6 +47,7 @@ Aktionen:
 
 * Bearbeiten
 * Schließen bei `ACTIVE`
+* Reaktivieren bei `CLOSED` (B.6, geplant; Bestätigungsdialog, danach Anzeigen- und Profilabfragen invalidieren)
 * Löschen
 
 ## 5\. Anzeigendetails
@@ -124,21 +125,23 @@ Das Büroklammer-/Attachment-Symbol aus dem Mockup wird im MVP ausgeblendet oder
 * Vollflaechige Nachrichtenrouten unter Navigation ohne Footer; zwei Spalten Desktop, mobil Liste oder Chat. Getrennte Scrollbereiche, feste Kopfzeile und Composer. Avatare und Datumstrenner, Light/Dark, Original-Logo, keine neue Attachment-Funktion.
 * Kein Erfolgstoast nach Nachrichtenversand. Fehler und Entwurf bei Fehler erhalten.
 
-### B.4 (geplante Umsetzung)
+### B.4 (laut Entwickler abgenommen)
 
 * Eigene Nachrichten: innerhalb der Blase unten rechts ein grauer Haken (gesendet, `gelesen=false`) oder zwei blaue Haken (gelesen, `gelesen=true`); keine sichtbaren Statuswoerter. Barrierefreier Name und Tooltip bleiben. Fremde Nachrichten ohne Haken. Keine neue Zustellungslogik, Serverwert beim naechsten Abruf.
 * Initial 50 Nachrichten, weitere Seiten automatisch beim Erreichen des oberen Bereichs (IntersectionObserver, 80 px Vorlauf), kein regulaerer Ladebutton. Scrollanker, ID-Deduplizierung und vorhandene Seiten behalten. Keine parallelen Abrufe; Ladehinweis waehrend Anfrage. Bei Fehler Verlauf erhalten, expliziter Fehler-Retry statt automatischer Wiederholung. Keine neue API.
 
-## 8\. Notification-Bell
+### B.5 (geplant; ersetzt die zweispaltige Darstellung aus B.3)
 
-Die Notification-Bell aus den Mockups besitzt im MVP kein eigenes Benachrichtigungssystem.
+* `/nachrichten`: eigenstaendige, maximal `max-w-4xl` breite Unterhaltungsliste mit Suche, Aktualisieren, Vorschau und Ungelesen-Zaehlern; Hauptnavigation bleibt, Footer weiterhin ausgeblendet.
+* `/nachrichten/:id` und `/nachrichten/neu/:anzeigenId`: geschuetzte Vollbild-Chatansicht im Browser-Viewport (`h-dvh`), ohne Hauptnavigation, Logo, Profilmenue, Seitenleiste oder Footer. Gemeinsamer Gespraechskopf mit Name, Anzeigentitel und zwei Icon-Links (Zurueck zu `/nachrichten`, Home zu `/`). Navigation auch bei Lade- und Fehlerzustaenden. Kein Anzeigen-Link im Gespraechskopf. Composer unten, Verlauf intern scrollbar, Light/Dark erhalten.
+* Bestehende B.2- und B.4-Regeln bleiben: keine leere Unterhaltung, kein Erfolgstoast, korrekte Lesestatus-Haken und Infinite Scroll. B.5 selbst ohne neue HTTP-Endpoints. Ab B.6 ausschließlich Status-Polling außerhalb der Nachrichtenrouten; kein WebSocket und keine automatische Chat-Aktualisierung. Aktualisierung in der Liste; im Chat durch Wiedereroeffnung oder Reload; ungesendeter Entwurf geht bei Reload verloren.
 
-Sie wird entweder:
+## 8\. Nachrichtenindikator (15.3 B.6, geplant)
 
-* ausgeblendet, oder
-* rein visuell/deaktiviert dargestellt.
-
-Es wird dafür kein zusätzlicher Backend-Endpoint erfunden.
+* Ein kleiner roter Punkt neben `Nachrichten` in der Hauptnavigation, sofern für das angemeldete Konto mindestens eine ungelesene empfangene Nachricht existiert. Auf Mobilgeräten auch am Menü-Auslöser und am Nachrichten-Link des Menüs. Zugängliche Beschriftung „Nachrichten – ungelesene Nachrichten“.
+* `GET /api/unterhaltungen/ungelesen` liefert nur `{ungelesen: boolean}`. Query-Konto-ID dient ausschließlich der Cache-Isolation; die Server-Session ist allein maßgeblich. Sofortige Prüfung und alle zehn Sekunden bei sichtbarem Tab, erneut bei Fokus/Reconnect; keine Abfrage als Gast oder auf `/nachrichten`, `/nachrichten/:id`, `/nachrichten/neu/:anzeigenId`. Keine Hintergrundabfrage. Cache des Indikators wird bei Verlassen des aktiven Query-Kontexts verworfen. Erfolgreicher Read-PATCH invalidiert den Indikator.
+* Bei `false` kein Punkt, bei Fehler keine unbestätigte Benachrichtigung anzeigen. Öffnen der Übersicht blendet nur den globalen Punkt aus, nicht die tatsächlichen Ungelesen-Zähler. Erst Lesen der Nachrichten ändert den Backend-Status.
+* Kein separates Notification-System, keine Notification-Bell, keine Push-Nachrichten, kein Chat-Polling/WebSocket. Bestehende Chat-Ansicht und Bedienung bleiben erhalten.
 
 ## 9\. Profilbild
 

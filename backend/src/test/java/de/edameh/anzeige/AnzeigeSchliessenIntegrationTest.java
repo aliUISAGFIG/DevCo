@@ -10,6 +10,7 @@ import de.edameh.benutzer.domain.Benutzer;
 import de.edameh.benutzer.repository.BenutzerRepository;
 import de.edameh.kategorie.repository.KategorieRepository;
 import de.edameh.technologie.repository.TechnologieRepository;
+import de.edameh.testsupport.UnterhaltungTestdaten;
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -218,6 +220,304 @@ public class AnzeigeSchliessenIntegrationTest extends AbstractPostgresIntegratio
 
         pruefeAnzeigeUnveraendert();
     }
+
+    @Test
+    void reaktivierenStelltSichtbarkeitUndKontaktWiederHer()
+            throws Exception {
+
+        // Erstellt eine bestehende Unterhaltung mit einer Nachricht.
+        Long unterhaltungId =
+                UnterhaltungTestdaten.erstelleUnterhaltung(
+                        jdbcTemplate,
+                        anzeigeId,
+                        eigentuemerId,
+                        fremderId
+                );
+
+        // Schließt die Anzeige.
+        schliessen(eigentuemerId, anzeigeId)
+                .andExpect(status().isNoContent());
+
+        ladeNeu();
+
+        // Geschlossene Anzeigen dürfen nicht öffentlich gelistet werden.
+        mvc.perform(
+                        get("/api/anzeigen")
+                                .param("suchbegriff", titel)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        // Reaktiviert die Anzeige.
+        reaktivieren(eigentuemerId, anzeigeId)
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        // Prüft den tatsächlichen Zustand in der Datenbank.
+        Anzeige anzeige = ladeNeu();
+
+        assertEquals(
+                Anzeigenstatus.ACTIVE,
+                anzeige.getStatus()
+        );
+
+        assertNull(anzeige.getGeschlossenAm());
+
+        assertNull(anzeige.getGeloeschtAm());
+
+        assertEquals(
+                ALTE_ZEIT,
+                anzeige.getErstelltAm()
+        );
+
+        assertTrue(
+                anzeige.getAktualisiertAm().isAfter(ALTE_ZEIT)
+        );
+
+        assertEquals(titel, anzeige.getTitel());
+
+        // Die Anzeige muss wieder öffentlich sichtbar sein.
+        mvc.perform(
+                        get("/api/anzeigen")
+                                .param("suchbegriff", titel)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        mvc.perform(
+                        get("/api/anzeigen/{id}", anzeigeId)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        // Bestehende Nachrichten müssen erhalten bleiben.
+        mvc.perform(
+                        get(
+                                "/api/unterhaltungen/{id}/nachrichten",
+                                unterhaltungId
+                        )
+                                .with(authentication(
+                                        anmeldung(fremderId)
+                                ))
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(
+                        jsonPath("$.content[0].inhalt")
+                                .value("Erste Testnachricht.")
+                );
+
+        // Ein neuer Interessent darf die Anzeige wieder kontaktieren.
+        Long neuerInteressent = neuerBenutzer().getId();
+
+        Cookie csrf = mvc.perform(get("/api/csrf"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getCookie("XSRF-TOKEN");
+
+        assertNotNull(csrf);
+
+        mvc.perform(
+                        post(
+                                "/api/anzeigen/{id}/unterhaltungen",
+                                anzeigeId
+                        )
+                                .with(authentication(
+                                        anmeldung(neuerInteressent)
+                                ))
+                                .cookie(csrf)
+                                .header(
+                                        "X-XSRF-TOKEN",
+                                        csrf.getValue()
+                                )
+                                .contentType("application/json")
+                                .content("""
+                                    {
+                                        "inhalt": "Ich möchte mithelfen."
+                                    }
+                                    """)
+                )
+                .andExpect(status().isCreated())
+                .andExpect(
+                        jsonPath("$.anzeigeId").value(anzeigeId)
+                );
+    }
+
+    @Test
+    void reaktivierenErfordertCsrfUndKontobindung()
+            throws Exception {
+
+        schliessen(eigentuemerId, anzeigeId)
+                .andExpect(status().isNoContent());
+
+        ladeNeu();
+
+        // Eine Anfrage ohne CSRF-Token muss abgelehnt werden.
+        mvc.perform(
+                        post(
+                                "/api/anzeigen/{id}/reaktivieren",
+                                anzeigeId
+                        )
+                                .with(authentication(
+                                        anmeldung(eigentuemerId)
+                                ))
+                )
+                .andExpect(status().isForbidden());
+
+        Cookie csrf = mvc.perform(get("/api/csrf"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getCookie("XSRF-TOKEN");
+
+        assertNotNull(csrf);
+
+        // Eine Anfrage ohne Konto-Header muss abgelehnt werden.
+        mvc.perform(
+                        post(
+                                "/api/anzeigen/{id}/reaktivieren",
+                                anzeigeId
+                        )
+                                .with(
+                                        SecurityMockMvcRequestPostProcessors
+                                                .authentication(
+                                                        anmeldung(eigentuemerId)
+                                                )
+                                )
+                                .cookie(csrf)
+                                .header(
+                                        "X-XSRF-TOKEN",
+                                        csrf.getValue()
+                                )
+                )
+                .andExpect(status().isConflict())
+                .andExpect(
+                        jsonPath("$.code").value("SESSION_CHANGED")
+                );
+
+        // Der Konto-Header darf nicht von der Sitzung abweichen.
+        mvc.perform(
+                        post(
+                                "/api/anzeigen/{id}/reaktivieren",
+                                anzeigeId
+                        )
+                                .with(
+                                        SecurityMockMvcRequestPostProcessors
+                                                .authentication(
+                                                        anmeldung(eigentuemerId)
+                                                )
+                                )
+                                .cookie(csrf)
+                                .header(
+                                        "X-XSRF-TOKEN",
+                                        csrf.getValue()
+                                )
+                                .header(
+                                        "X-Edameh-Benutzer",
+                                        fremderId.toString()
+                                )
+                )
+                .andExpect(status().isConflict())
+                .andExpect(
+                        jsonPath("$.code").value("SESSION_CHANGED")
+                );
+
+        // Keine der abgelehnten Anfragen darf die Anzeige verändern.
+        assertEquals(
+                Anzeigenstatus.CLOSED,
+                ladeNeu().getStatus()
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void fremderBenutzerDarfNichtReaktivieren(
+            boolean istTeilnehmer
+    ) throws Exception {
+
+        // Prüft einen fremden Benutzer mit und ohne Unterhaltung.
+        if (istTeilnehmer) {
+
+            UnterhaltungTestdaten.erstelleUnterhaltung(
+                    jdbcTemplate,
+                    anzeigeId,
+                    eigentuemerId,
+                    fremderId
+            );
+        }
+
+        schliessen(eigentuemerId, anzeigeId)
+                .andExpect(status().isNoContent());
+
+        ladeNeu();
+
+        // Nur der Eigentümer darf die Anzeige reaktivieren.
+        reaktivieren(fremderId, anzeigeId)
+                .andExpect(status().isForbidden());
+
+        // Der Zustand der Anzeige darf sich nicht ändern.
+        assertEquals(
+                Anzeigenstatus.CLOSED,
+                ladeNeu().getStatus()
+        );
+    }
+
+    @Test
+    void gastDarfNichtReaktivieren() throws Exception {
+
+        schliessen(eigentuemerId, anzeigeId)
+                .andExpect(status().isNoContent());
+
+        ladeNeu();
+
+        // Die Anfrage enthält keine Authentifizierung.
+        reaktivieren(null, anzeigeId)
+                .andExpect(status().isUnauthorized());
+
+        assertEquals(
+                Anzeigenstatus.CLOSED,
+                ladeNeu().getStatus()
+        );
+    }
+    @Test
+    void geloeschteUndFehlendeAnzeigeKoennenNichtReaktiviertWerden()
+            throws Exception {
+
+        schliessen(eigentuemerId, anzeigeId)
+                .andExpect(status().isNoContent());
+
+        ladeNeu();
+
+        // Simuliert eine bereits gelöschte Anzeige.
+        jdbcTemplate.update("""
+            UPDATE anzeigen
+            SET geloescht_am = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+                anzeigeId
+        );
+
+        entityManager.clear();
+
+        // Gelöschte Anzeigen dürfen nicht wiederhergestellt werden.
+        reaktivieren(eigentuemerId, anzeigeId)
+                .andExpect(status().isNotFound());
+
+
+        reaktivieren(eigentuemerId, Long.MAX_VALUE)
+                .andExpect(status().isNotFound());
+
+        Anzeige anzeige = ladeNeu();
+
+        assertEquals(
+                Anzeigenstatus.CLOSED,
+                anzeige.getStatus()
+        );
+
+        assertNotNull(anzeige.getGeloeschtAm());
+    }
+
 
 
     @Test
@@ -582,6 +882,36 @@ public class AnzeigeSchliessenIntegrationTest extends AbstractPostgresIntegratio
 
         assertEquals("ACTIVE", status);
         assertNull(geschlossenAm);
+    }
+
+    private ResultActions reaktivieren(
+            Long benutzerId,
+            Long id
+    ) throws Exception {
+
+        Cookie csrf = mvc.perform(get("/api/csrf"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getCookie("XSRF-TOKEN");
+
+        assertNotNull(csrf);
+
+        var anfrage = post(
+                "/api/anzeigen/{id}/reaktivieren",
+                id
+        )
+                .cookie(csrf)
+                .header("X-XSRF-TOKEN", csrf.getValue());
+
+        if (benutzerId != null) {
+
+            anfrage.with(
+                    authentication(anmeldung(benutzerId))
+            );
+        }
+
+        return mvc.perform(anfrage);
     }
 
 

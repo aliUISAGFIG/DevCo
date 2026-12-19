@@ -17,7 +17,7 @@ import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import { api } from '@/api/endpoints';
 import { sitzungUebernehmen } from '@/api/session';
-import { useMe } from '@/api/queries';
+import {useMe, useUngeleseneNachrichten,} from '@/api/queries';
 import { useMockApi } from '@/app/config/env';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -59,6 +59,31 @@ export function Logo() {
       </Link>
   );
 }
+function NachrichtenLabel({
+                            label,
+                            ungelesen,
+                          }: {
+  label: string;
+  ungelesen: boolean;
+}) {
+
+  return (
+      <span className="relative inline-flex">
+
+            {label}
+
+        {ungelesen && (
+
+            <span
+                aria-hidden="true"
+                className="absolute -right-2 -top-1 size-2 rounded-full bg-red-500 ring-2 ring-card"
+            />
+
+        )}
+
+        </span>
+  );
+}
 
 export function Layout() {
 
@@ -75,6 +100,22 @@ export function Layout() {
   const nachrichtenAnsicht = Boolean(
       matchPath('/nachrichten', location.pathname),
   );
+  const indikatorAktiv =
+      !chatAnsicht &&
+      !nachrichtenAnsicht &&
+      !me.isError;
+
+  const ungeleseneNachrichten =
+      useUngeleseneNachrichten(
+          me.data?.id,
+          indikatorAktiv,
+      );
+
+  const hatUngelesene =
+      !!me.data &&
+      indikatorAktiv &&
+      ungeleseneNachrichten.isSuccess &&
+      ungeleseneNachrichten.data.ungelesen;
 
   const [mobile, setMobile] = useState(false);
   const [logoutPending, setLogoutPending] = useState(false);
@@ -204,11 +245,20 @@ export function Layout() {
                 aria-label="Hauptnavigation"
                 className="hidden items-center gap-5 lg:flex"
             >
+
               {links.map(([href, label]) => (
+
                   <NavLink
                       key={href}
                       to={href!}
                       end={href === '/'}
+
+                      aria-label={
+                        href === '/nachrichten' && hatUngelesene
+                            ? 'Nachrichten – ungelesene Nachrichten'
+                            : undefined
+                      }
+
                       className={({ isActive }) =>
                           cn(
                               'border-b-2 py-6 text-sm font-medium transition-colors',
@@ -218,9 +268,19 @@ export function Layout() {
                           )
                       }
                   >
-                    {label}
+
+                    <NachrichtenLabel
+                        label={label!}
+                        ungelesen={
+                            href === '/nachrichten' &&
+                            hatUngelesene
+                        }
+                    />
+
                   </NavLink>
+
               ))}
+
             </nav>
 
             <div className="ml-auto flex items-center gap-2">
@@ -324,12 +384,22 @@ export function Layout() {
                   className="lg:hidden"
                   variant="ghost"
                   size="sm"
-                  aria-label="Menü öffnen"
+                  aria-label={
+                    hatUngelesene
+                        ? 'Menü öffnen – ungelesene Nachrichten'
+                        : 'Menü öffnen'
+                  }
                   aria-expanded={mobile}
                   onClick={() => setMobile(true)}
               >
+
                 <Menu />
-                Menü
+
+                <NachrichtenLabel
+                    label="Menü"
+                    ungelesen={hatUngelesene}
+                />
+
               </Button>
 
             </div>
@@ -391,12 +461,28 @@ export function Layout() {
                             'bg-accent font-semibold text-primary',
                         )
                     }
+
                     key={to}
                     to={to!}
+
+                    aria-label={
+                      to === '/nachrichten' && hatUngelesene
+                          ? 'Nachrichten – ungelesene Nachrichten'
+                          : undefined
+                    }
+
                     end
                     onClick={() => setMobile(false)}
                 >
-                  {label}
+
+                  <NachrichtenLabel
+                      label={label!}
+                      ungelesen={
+                          to === '/nachrichten' &&
+                          hatUngelesene
+                      }
+                  />
+
                 </NavLink>
             ))}
 

@@ -6,9 +6,11 @@ Dieses Dokument ist die **verbindliche Source of Truth** für die REST-API des M
 
 **Basis-Pfad:** `/api`
 
+**Aktualisierung 2026-12-18:** Neues direkt gelesenes Archiv `Edameh Projekt(20261218-212047).zip`, HEAD `23d0da9`. B.1–B.4 sind laut Entwickler abgenommen. B.5 (getrennte Nachrichtenliste und Vollbild-Chat) ist zur lokalen Umsetzung vorbereitet, noch nicht abgenommen. Die folgenden aelteren Stand-/Testangaben bleiben historische Nachweise. Keine Aenderung des HTTP-Vertrags durch B.5.
+
 Stand 2026-12-17: Aktuelle direkt gelesene Quellcodebasis `Edameh Projekt(20261217-185924).zip`. 36 Surefire-XML-Berichte: 260 Tests, 0 Failures, 0 Errors, 0 Skipped. Vitest-Cache: neun Dateien mit `failed: false`, keine exakte Fallzahl. Kontobindung in Backend und Frontend implementiert; Entwickler meldet erfolgreiche Tests und HEAD-Reflog enthaelt Abschlusscommit. Keine eigene Testausfuehrung. Die Erweiterung 15.3 A (optional anzeigentyp) ist laut Entwickler inzwischen implementiert und erfolgreich getestet. Diese Rueckmeldung ersetzt keinen erneuten Quellcode- oder Testberichtreview; kein neuer Archivstand oder Abschlusscommit fuer 15.3 A liegt vor. Die folgenden Vertragsregeln gelten fuer die gemeldete Implementierung. Aktuell beginnt 15.3 B – individuelle Produktueberarbeitung.
 
-Backend-Review 12.4 und die CSRF-Cookie-Korrektur aus Integration 13.1 sind vorhanden. Die Frontend-Nutzung der Nachrichten-Endpunkte aus 13.2 ist implementiert und automatisiert getestet. **Die reale Browserprüfung 13.3 A mit zwei unabhängigen Sessions wurde vom Entwickler vollständig als erfolgreich bestätigt** (Registrierung/Anmeldung, erster Kontakt, Nachrichten in beiden Richtungen, Ungelesen-Zähler, Lesestatus nach Aktualisierung, Wiederöffnung, Reload und Ab-/Anmeldung). Es liegt kein neuer eigener Testlauf vor. Die vollständige Browserabnahme 13.3 B (Pagination, Scrollposition, Profil/Anzeigen/Filter, Gäste-/Drittbenutzerzugriff, Fehlerbehandlung, mobile Darstellung sowie Schließen/Soft Delete) ist in der jüngsten Rückmeldung nicht ausdrücklich bestätigt. Schritt 14.1 ist laut Entwickler erfolgreich. Schritt 14.2 A ist laut jüngster allgemeiner Erfolgsmeldung des Entwicklers lokal abgenommen; Teilnachweise durch frühere Logs (Build, Containerstart nach IPAM-Korrektur, Caddy-Validierung, Spring-Start und HTTPS-GET 200), keine unabhängige Neuausführung oder neue Einzelprotokolle. Seit 2026-12-16 ist Edameh ausschließlich als Portfolio-Projekt mit lokalem Docker-/TLS-Stack vorgesehen; kein VPS-Kauf, keine Domain und kein öffentliches Webhosting. Schritt 15.1: additive Erweiterung der beiden Anzeigenlisten um `anzeigentyp` zur Vermeidung von N+1 HTTP-Detailabrufen. Die Erweiterung ist im aktuellen ZIP vorhanden und laut Entwickler abgenommen. 15.2 A synchronisiert Sitzungswechsel zwischen Tabs; 15.2 B ergaenzt die in Backend und Frontend umgesetzte Pflicht-Kontobindung fuer geschuetzte Schreibrequests; Abnahme laut Entwickler erfolgreich. Datenbankschema, Endpoint-Pfade, JSON-DTOs und fachliche Zugriffsregeln bleiben unveraendert. B.1 (Branding), B.2 (direkter Chat-Einstieg) und B.3 (vollflaechiger Chat, kein Erfolgstoast) laut Entwickler abgenommen. B.4 (Haken in Nachrichtenblase und automatisches Nachladen) ist zur Umsetzung vorgeschlagen. Keine HTTP-Vertragsaenderung. Konkrete Anleitungen, offene Prüfungen und Änderungsmanagement in `PROJECT_CONTEXT.md`.
+Backend-Review 12.4 und die CSRF-Cookie-Korrektur aus Integration 13.1 sind vorhanden. Die Frontend-Nutzung der Nachrichten-Endpunkte aus 13.2 ist implementiert und automatisiert getestet. **Die reale Browserprüfung 13.3 A mit zwei unabhängigen Sessions wurde vom Entwickler vollständig als erfolgreich bestätigt** (Registrierung/Anmeldung, erster Kontakt, Nachrichten in beiden Richtungen, Ungelesen-Zähler, Lesestatus nach Aktualisierung, Wiederöffnung, Reload und Ab-/Anmeldung). Es liegt kein neuer eigener Testlauf vor. Die vollständige Browserabnahme 13.3 B (Pagination, Scrollposition, Profil/Anzeigen/Filter, Gäste-/Drittbenutzerzugriff, Fehlerbehandlung, mobile Darstellung sowie Schließen/Soft Delete) ist in der jüngsten Rückmeldung nicht ausdrücklich bestätigt. Schritt 14.1 ist laut Entwickler erfolgreich. Schritt 14.2 A ist laut jüngster allgemeiner Erfolgsmeldung des Entwicklers lokal abgenommen; Teilnachweise durch frühere Logs (Build, Containerstart nach IPAM-Korrektur, Caddy-Validierung, Spring-Start und HTTPS-GET 200), keine unabhängige Neuausführung oder neue Einzelprotokolle. Seit 2026-12-16 ist Edameh ausschließlich als Portfolio-Projekt mit lokalem Docker-/TLS-Stack vorgesehen; kein VPS-Kauf, keine Domain und kein öffentliches Webhosting. Schritt 15.1: additive Erweiterung der beiden Anzeigenlisten um `anzeigentyp` zur Vermeidung von N+1 HTTP-Detailabrufen. Die Erweiterung ist im aktuellen ZIP vorhanden und laut Entwickler abgenommen. 15.2 A synchronisiert Sitzungswechsel zwischen Tabs; 15.2 B ergaenzt die in Backend und Frontend umgesetzte Pflicht-Kontobindung fuer geschuetzte Schreibrequests; Abnahme laut Entwickler erfolgreich. Datenbankschema, Endpoint-Pfade, JSON-DTOs und fachliche Zugriffsregeln bleiben unveraendert. B.1 (Branding), B.2 (direkter Chat-Einstieg) und B.3 (vollflaechiger Chat, kein Erfolgstoast) laut Entwickler abgenommen. B.4 und B.5 laut Entwickler erfolgreich abgeschlossen. B.5 im Archiv vom 18.12.2026 mit Commit 6863d5d verifiziert. B.6 erweitert den Vertrag um Reaktivierung eigener Anzeigen und einen booleschen Nachrichtenindikator (Implementierungsanleitung, Abnahme offen). Konkrete Anleitungen, offene Prüfungen und Änderungsmanagement in `PROJECT_CONTEXT.md`.
 
 ---
 
@@ -42,7 +44,7 @@ X-Edameh-Benutzer: 42
 
 Wert: genau einmal die kanonische positive dezimale Darstellung der Benutzer-ID aus der UI, die die Aktion ausgeloest hat (Frontend: positive sichere JavaScript-Ganzzahl); keine Session-ID, kein Secret, kein Authentifizierungsnachweis. Ausnahmen: GET, HEAD, OPTIONS sowie POST `/api/anmeldung` und `/api/registrierung`. Die erwartete ID wird nicht durch einen neuen Abruf der aktuellen Cookie-Identitaet ersetzt. Die API vergleicht den Header erst nach bestehendem CSRF-/Authentifizierungs-/Autorisierungsfilter mit `AngemeldeterBenutzer.id()`; die fachliche Identitaet stammt weiterhin ausschliesslich aus dem Principal.
 
-Betroffen: POST `/api/abmeldung`, PUT `/api/profile/ich`, POST `/api/anzeigen`, PUT und DELETE `/api/anzeigen/{id}`, POST `/api/anzeigen/{id}/schliessen`, POST `/api/anzeigen/{id}/unterhaltungen`, POST `/api/unterhaltungen/{id}/nachrichten`, PATCH `/api/unterhaltungen/{id}/gelesen`. Kein neuer JSON-Body und kein neuer Endpoint. Die Header-Pflicht gilt global auch fuer die nachfolgenden Endpoint-Beschreibungen; deren bisherige Erfolgs- und fachliche Fehlercodes bleiben unveraendert.
+Betroffen: POST `/api/abmeldung`, PUT `/api/profile/ich`, POST `/api/anzeigen`, PUT und DELETE `/api/anzeigen/{id}`, POST `/api/anzeigen/{id}/schliessen`, POST `/api/anzeigen/{id}/reaktivieren`, POST `/api/anzeigen/{id}/unterhaltungen`, POST `/api/unterhaltungen/{id}/nachrichten`, PATCH `/api/unterhaltungen/{id}/gelesen`. Keine Änderung der Header-Semantik. Die Header-Pflicht gilt global auch fuer die nachfolgenden Endpoint-Beschreibungen; deren bisherige Erfolgs- und fachliche Fehlercodes bleiben unveraendert.
 
 Fehlender, ungueltiger, doppelter oder abweichender Header bei authentifizierter Anfrage: HTTP `409 Conflict`, `code: SESSION_CHANGED`, `message: Das Benutzerkonto hat sich geaendert. Bitte lade die Seite neu.` (im Code mit deutschen Umlauten), `fieldErrors: {}`. Der Controller wird nicht ausgefuehrt. Ohne Session und mit gueltigem CSRF bleibt 401, fehlender/ungueltiger CSRF bleibt 403. Mit korrekter ID greifen die bisherigen fachlichen Validierungen und Rechtepruefungen. Kein erneutes Senden nach 409; Client meldet `edameh:session-changed` und laedt den betroffenen Tab einmalig neu. Keine zusaetzliche Broadcast-Meldung an andere Tabs aufgrund dieses Konflikts. Alte Entwuerfe des betroffenen Tabs gehen dabei verloren. Andere fachliche 409-Codes werden nicht als Sitzungswechsel behandelt. CORS-Allow-Headers enthalten zusaetzlich `X-Edameh-Benutzer`. Der ungenutzte Spring-Security-Standard-Logout `/logout` ist deaktiviert, damit nur der bestehende kontrollierte Endpoint `POST /api/abmeldung` die Abmeldung ausfuehrt. Die hier beschriebene Client-Behandlung ist im aktuellen Frontend umgesetzt.
 
@@ -681,6 +683,27 @@ Kein Request-Body.
 
 ---
 
+### Anzeige reaktivieren (15.3 B.6, geplant)
+
+`POST /api/anzeigen/{id}/reaktivieren`
+
+**Authentifizierung erforderlich:** Ja; CSRF und Pflicht-Header `X-Edameh-Benutzer` wie bei allen geschützten Schreibrequests.
+
+Kein Request-Body.
+
+**Erfolg:** `204 No Content`.
+
+- Nur der Eigentümer einer nicht gelöschten Anzeige darf sie reaktivieren.
+- `CLOSED` wird zu `ACTIVE`; `geschlossenAm` wird auf `null` gesetzt und `aktualisiertAm` aktualisiert.
+- `ACTIVE` ist ein idempotenter No-op: ebenfalls 204, ohne Änderung der Zeitstempel.
+- ID, `erstelltAm`, Titel, Beziehungen, bestehende Unterhaltungen und Nachrichten bleiben unverändert.
+- Die Anzeige erscheint wieder gemäß den bestehenden öffentlichen Sichtbarkeits-/Filterregeln und kann neue Kontaktanfragen erhalten.
+- Gelöschte Anzeigen werden nicht wiederhergestellt. Das bestehende pessimistische Schreiblock gilt auch hier.
+
+**Fehler:** `401 UNAUTHORIZED`, `403 FORBIDDEN` (fehlende Berechtigung/CSRF), `404 NOT_FOUND` (fehlende/soft-gelöschte Anzeige), `409 SESSION_CHANGED` (fehlender, abweichender oder mehrdeutiger Konto-Header).
+
+---
+
 ### Anzeige löschen
 
 `DELETE /api/anzeigen/{id}`
@@ -701,8 +724,8 @@ Kein Request-Body.
 - Gelöschte Anzeigen erscheinen weder öffentlich
   noch unter Meine Anzeigen.
 - Der Detailabruf liefert für alle Benutzer 404.
-- Gelöschte Anzeigen können nicht bearbeitet
-  oder geschlossen werden.
+- Gelöschte Anzeigen können nicht bearbeitet, geschlossen
+  oder reaktiviert werden.
 - Bestehende Unterhaltungen und Nachrichten
   bleiben erhalten.
 - Erneutes Löschen liefert 404.
@@ -800,6 +823,28 @@ In beiden Erfolgsfällen:
 
 ---
 
+### Ungelesene empfangene Nachrichten vorhanden? (15.3 B.6, geplant)
+
+`GET /api/unterhaltungen/ungelesen`
+
+**Authentifizierung erforderlich:** Ja. Die Benutzer-ID wird ausschließlich aus der Session bestimmt; kein Request-Body, keine Benutzer-ID als Eingabe, kein Konto-Header für diesen GET.
+
+**Erfolg:** `200 OK`
+
+```json
+{"ungelesen": true}
+```
+
+- `true` genau dann, wenn mindestens eine ungelesene Nachricht des anderen Teilnehmers in einer eigenen Unterhaltung existiert. Andernfalls `false`.
+- Eigene gesendete Nachrichten und Unterhaltungen unbeteiligter Benutzer zählen nicht. Bestehende Unterhaltungen geschlossener und gelöschter Anzeigen zählen weiterhin.
+- Der Abruf ändert keinen Lesestatus, keine Nachrichten und keinen Aktivitätszeitpunkt. Keine Nachrichteninhalte oder privaten Benutzerdaten im Response. Die bestehende Teilnehmerprüfung und der bestehende Read-PATCH bleiben unverändert.
+- Umsetzung: `SELECT EXISTS` im vorhandenen `UnterhaltungUebersichtRepository`, Verwendung vorhandener Teilnehmer- und Ungelesen-Indizes; keine Migration, keine Latenzgarantie ohne Messung.
+- Frontend: nach erfolgreicher Sessionprüfung außerhalb der Nachrichtenrouten sofort und alle zehn Sekunden im sichtbaren Browser-Tab prüfen; kein Hintergrund-Polling, kein WebSocket. Bei erneutem Fokus oder Reconnect erneut abrufen. Der rote Punkt ist ein Ungelesen-Indikator, keine separate Benachrichtigungshistorie; im Postfach und Vollbildchat kein Punkt. Die Anzeige selbst markiert keine Nachricht als gelesen.
+
+**Fehler:** `401 UNAUTHORIZED`.
+
+---
+
 ### Unterhaltung anzeigen
 
 `GET /api/unterhaltungen/{id}`
@@ -870,7 +915,7 @@ Standard:
 - Nachrichten geschlossener und gelöschter Anzeigen bleiben für Teilnehmer verfügbar.
 - Der Abruf verändert weder den Lesestatus noch den Aktivitätszeitpunkt.
 
-**Frontend-Nutzung (Schritt 13.2 implementiert, automatisierte Tests und Zwei-Konten-Grundfluss 13.3 A bestätigt; reale Mehrseiten-Pagination und Scrollposition in 13.3 B offen):** Der Client lädt zunächst Seite 0 mit `size=50`. Historisch wurden weitere Seiten per Klick geladen; ab geplantem 15.3 B.4 soll der Client bei Sichtbarkeit des Markers am oberen Rand (80 px Vorlauf im Nachrichtenverlauf) automatisch weitere Seiten laden. Keine parallelen Seitenabrufe; Scrollanker und Cache bleiben erhalten. Bei Ladefehler bleibt der Verlauf, ein expliziter Retry ist moeglich. Keine Aenderung von Seitengroesse, Sortierung oder HTTP-Pagination. TanStack Query `useInfiniteQuery` speichert Seiten je Unterhaltung; die Anzeige kehrt die Seitenreihenfolge um, behält die chronologische Reihenfolge innerhalb der Seiten bei und dedupliziert über Nachrichten-ID. Bereits geladene Seiten werden bei expliziter Aktualisierung oder nach erfolgreichem Versand/Lesestatus-UPDATE erneut vom Server gelesen. Offset-Pagination kann bei parallelen Einfügungen Seiten verschieben; ID-Deduplizierung verhindert doppelte Darstellung, garantiert aber keine lückenlose Momentaufnahme. Kein Polling, kein WebSocket, keine neue API.
+**Frontend-Nutzung (Schritt 13.2 implementiert, automatisierte Tests und Zwei-Konten-Grundfluss 13.3 A bestätigt; reale Mehrseiten-Pagination und Scrollposition in 13.3 B offen):** Der Client lädt zunächst Seite 0 mit `size=50`. Historisch wurden weitere Seiten per Klick geladen; seit 15.3 B.4 (laut Entwickler abgenommen) kann der Client bei Sichtbarkeit des Markers am oberen Rand (80 px Vorlauf im Nachrichtenverlauf) automatisch weitere Seiten laden. Keine parallelen Seitenabrufe; Scrollanker und Cache bleiben erhalten. Bei Ladefehler bleibt der Verlauf, ein expliziter Retry ist moeglich. Keine Aenderung von Seitengroesse, Sortierung oder HTTP-Pagination. TanStack Query `useInfiniteQuery` speichert Seiten je Unterhaltung; die Anzeige kehrt die Seitenreihenfolge um, behält die chronologische Reihenfolge innerhalb der Seiten bei und dedupliziert über Nachrichten-ID. Bereits geladene Seiten werden bei expliziter Aktualisierung oder nach erfolgreichem Versand/Lesestatus-UPDATE erneut vom Server gelesen. Offset-Pagination kann bei parallelen Einfügungen Seiten verschieben; ID-Deduplizierung verhindert doppelte Darstellung, garantiert aber keine lückenlose Momentaufnahme. Kein Polling, kein WebSocket, keine neue API.
 
 **Fehler:** `400`, `401`, `403`, `404`
 
@@ -950,9 +995,19 @@ Das Frontend soll diese Elemente für die erste Version ausblenden oder deaktivi
 
 ### Aenderungsmanagement vor dem Portfolio-Release (historischer Serverplan nicht im aktuellen Umfang)
 
-Dieser Vertrag bleibt die verbindliche Basis für die aktuelle Implementierung. Schritt 15.3 A erweitert laut Entwickler erfolgreich den bestehenden Listen-Endpoint um einen optionalen Query-Parameter (siehe Vertrag oben). Schritt 15.3 B beginnt mit der individuellen Produktueberarbeitung nach den konkreten Wuenschen des Entwicklers. Noch keine neuen fachlichen Endpoints, Response-DTOs oder Designaenderungen beschlossen. Rein visuelle Änderungen benötigen keine Vertragsänderung. Bei neuen oder geänderten Funktionen werden Geschäftsregeln, Autorisierung, Validierung, Fehlercodes und gegebenenfalls DB-Migrationen vor der Implementierung abgestimmt; Backend, Frontend und Mock-API werden gemeinsam angepasst und getestet. Die bisherigen MVP-Grenzen gelten, bis eine konkrete Erweiterung ausdrücklich beschlossen ist. Die Freigabe erfolgt erst nach erneuter End-to-End-Abnahme und den offenen Sicherheits-/Betriebsprüfungen.
+Dieser Vertrag bleibt die verbindliche Basis für die aktuelle Implementierung. Schritt 15.3 A erweitert laut Entwickler erfolgreich den bestehenden Listen-Endpoint um einen optionalen Query-Parameter (siehe Vertrag oben). Schritt 15.3 B beginnt mit der individuellen Produktueberarbeitung nach den konkreten Wuenschen des Entwicklers. Mit B.6 sind die beiden oben dokumentierten neuen fachlichen Endpoints und der boolesche Response-DTO beschlossen. Weitere Erweiterungen nur nach konkreter Anforderung. Rein visuelle Änderungen benötigen keine Vertragsänderung. Bei neuen oder geänderten Funktionen werden Geschäftsregeln, Autorisierung, Validierung, Fehlercodes und gegebenenfalls DB-Migrationen vor der Implementierung abgestimmt; Backend, Frontend und Mock-API werden gemeinsam angepasst und getestet. Die bisherigen MVP-Grenzen gelten, bis eine konkrete Erweiterung ausdrücklich beschlossen ist. Die Freigabe erfolgt erst nach erneuter End-to-End-Abnahme und den offenen Sicherheits-/Betriebsprüfungen.
 
 
 ### UI-Hinweise 15.3 B.3/B.4 (kein geaenderter HTTP-Vertrag)
 
-Seit B.3 (laut Entwickler abgenommen) wird nach 201 die gespeicherte Nachricht im Chat ohne separaten Erfolgstoast angezeigt; Fehler bleiben sichtbar. B.4 (Umsetzung/Abnahme offen): eigene Nachrichten zeigen in der Nachrichtenblase einen grauen Haken bei `gelesen=false` bzw. blaue Doppelhaken bei `gelesen=true`. Kein sichtbarer Statustext ausser Tooltip/Screenreader. Grundlage ist ausschliesslich der letzte Serverwert, keine Zustellungsbestaetigung und kein optimistischer Lesestatus. Der bestehende PATCH markiert weiterhin die fremden ungelesenen Nachrichten der gesamten Unterhaltung. Absender sehen die Aenderung beim erneuten Abruf, nicht garantiert live. Aeltere Seiten werden am oberen Rand automatisch geladen; die API und Datenbank bleiben unveraendert.
+Seit B.3 (laut Entwickler abgenommen) wird nach 201 die gespeicherte Nachricht im Chat ohne separaten Erfolgstoast angezeigt; Fehler bleiben sichtbar. B.4 (laut Entwickler abgenommen, Commit 23d0da9): eigene Nachrichten zeigen in der Nachrichtenblase einen grauen Haken bei `gelesen=false` bzw. blaue Doppelhaken bei `gelesen=true`. Kein sichtbarer Statustext ausser Tooltip/Screenreader. Grundlage ist ausschliesslich der letzte Serverwert, keine Zustellungsbestaetigung und kein optimistischer Lesestatus. Der bestehende PATCH markiert weiterhin die fremden ungelesenen Nachrichten der gesamten Unterhaltung. Absender sehen die Aenderung beim erneuten Abruf, nicht garantiert live. Aeltere Seiten werden am oberen Rand automatisch geladen; die API und Datenbank bleiben unveraendert.
+
+
+### UI-Hinweis 15.3 B.5 (laut Entwickler abgenommen, kein geaenderter HTTP-Vertrag)
+
+`/nachrichten` zeigt nur die Unterhaltungsliste; `/nachrichten/:id` und `/nachrichten/neu/:anzeigenId` sind eigenstaendige, geschuetzte React-Routen fuer den Chat mit Zurueck-Link ins Postfach und Home-Link auf `/`. Keine globale Navigation im Chat. Vorhandene Unterhaltungen werden weiterhin ueber die Teilnehmer-Endpunkte geoeffnet; erste Nachricht erzeugt die Unterhaltung atomar wie bisher. Die Liste kann manuell aktualisiert werden, Chat bei Wiedereroeffnung bzw. Reload; keine neue Live-Synchronisation. Lesestatus, Infinite Scroll, Fehler-Retry, CSRF, Kontobindung und alle REST-Endpoints bleiben unveraendert.
+
+
+### Umsetzungshinweis 15.3 B.6
+
+Die neuen Endpoints ändern keinen bestehenden JSON-Vertrag und keine Datenbankstruktur. Bestehende Anzeigen- und Nachrichten-Endpunkte bleiben unverändert. Polling ist bewusst auf den kleinen Ungelesen-Status außerhalb des Nachrichtenbereichs begrenzt; ein geöffneter Chat erhält weiterhin keine automatische Live-Synchronisation. Bei erfolgreichen Read-PATCHes wird auch der Ungelesen-Query invalidiert. Sessionwechsel verwerfen den Cache wie bisher. Die Anleitung steht zur lokalen Implementierung und Testabnahme bereit.

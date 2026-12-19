@@ -42,6 +42,48 @@ export const useConversations = (
         refetchOnMount: immerNeuLaden ? 'always' : true,
     });
 
+export const useUngeleseneNachrichten = (
+    benutzerId: number | undefined,
+    aktiv: boolean,
+) => {
+
+    const enabled =
+        aktiv && benutzerId !== undefined;
+
+    return useQuery({
+
+        queryKey: [
+            'unterhaltungen',
+            'ungelesen',
+            enabled ? benutzerId : undefined,
+        ],
+
+        queryFn: ({signal}) =>
+            api.ungeleseneNachrichten(signal),
+
+        enabled,
+
+        staleTime: 0,
+
+        gcTime: 0,
+
+        retry: false,
+
+        refetchOnMount: 'always',
+
+        refetchOnWindowFocus: true,
+
+        refetchOnReconnect: true,
+
+        refetchInterval: enabled
+            ? 10_000
+            : false,
+
+        refetchIntervalInBackground: false,
+
+    });
+};
+
 export const useMessages = (id: number, enabled: boolean) =>
     useInfiniteQuery({
         queryKey: ['nachrichten', id],
