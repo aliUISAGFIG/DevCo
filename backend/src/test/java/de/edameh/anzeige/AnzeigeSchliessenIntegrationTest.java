@@ -344,6 +344,36 @@ public class AnzeigeSchliessenIntegrationTest extends AbstractPostgresIntegratio
                 );
     }
 
+
+    @Test
+    void reaktivierenEinerAktivenAnzeigeIstIdempotent()
+            throws Exception {
+
+        reaktivieren(eigentuemerId, anzeigeId)
+                .andExpect(status().isNoContent());
+
+        Anzeige anzeige = ladeNeu();
+
+        assertEquals(
+                Anzeigenstatus.ACTIVE,
+                anzeige.getStatus()
+        );
+
+        assertNull(anzeige.getGeschlossenAm());
+
+        assertNull(anzeige.getGeloeschtAm());
+
+        assertEquals(
+                ALTE_ZEIT,
+                anzeige.getErstelltAm()
+        );
+
+        assertEquals(
+                ALTE_ZEIT,
+                anzeige.getAktualisiertAm()
+        );
+    }
+
     @Test
     void reaktivierenErfordertCsrfUndKontobindung()
             throws Exception {
