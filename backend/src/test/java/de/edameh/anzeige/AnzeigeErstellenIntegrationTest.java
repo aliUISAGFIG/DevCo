@@ -5,6 +5,8 @@ import de.edameh.benutzer.repository.BenutzerRepository;
 import de.edameh.kategorie.repository.KategorieRepository;
 import de.edameh.technologie.repository.TechnologieRepository;
 import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import static de.edameh.testsupport.KontobindungsTesthilfe.sitzungsHeader;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -286,7 +288,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
     @Test
     void fremdeEigentuemerIdWirdAbgelehnt() throws Exception {
 
-        // بخش اول: دو کاربر واقعی در دیتابیس آزمایشی می‌سازیم.
+
         String opferEmail =
                 "opfer-" + UUID.randomUUID() + "@example.com";
 
@@ -305,14 +307,14 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
 
         Cookie csrf = holeCsrfCookie(angreiferSession);
 
-        // بخش دوم: شناسه‌های معتبر دسته‌بندی و فناوری را می‌گیریم.
+
         Long kategorieId = kategorieRepository
                 .findAllByOrderByNameAsc().getFirst().getId();
 
         Long technologieId = technologieRepository
                 .findAllByOrderByNameAsc().getFirst().getId();
 
-        // بخش سوم: شناسه‌ی مالک دیگری را به JSON اضافه می‌کنیم.
+
         String json = anzeigeJson(
                 kategorieId,
                 technologieId,
@@ -322,7 +324,6 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
                 "\"eigentuemerId\": " + opferId + ", \"titel\":"
         );
 
-        // بخش چهارم: درخواست را با Session شخص حمله‌کننده می‌فرستیم.
         mvc.perform(
                         post("/api/anzeigen")
                                 .session(angreiferSession)
@@ -339,7 +340,139 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
                         .exists());
     }
 
-    //Hilfer Methode
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "ftp://example.com/projekt",
+            "file:///tmp/projekt",
+            "java232script:void(0)"
+    })
+    void ungueltigerProjektlinkWirdAbgelehnt(
+            String link
+    ) throws Exception {
+
+        String email =
+                "projektlink-" + UUID.randomUUID() + "@example.com";
+
+        MockHttpSession session = registriereBenutzer(email);
+        Cookie csrf = holeCsrfCookie(session);
+
+        Long kategorieId = kategorieRepository
+                .findAllByOrderByNameAsc()
+                .getFirst()
+                .getId();
+
+        Long technologieId = technologieRepository
+                .findAllByOrderByNameAsc()
+                .getFirst()
+                .getId();
+
+        String json = anzeigeJson(
+                kategorieId,
+                technologieId,
+                "\"Dortmund\""
+        ).replace(
+                "\"projektlink\": null",
+                "\"projektlink\": \"%s\"".formatted(link)
+        );
+
+
+        mvc.perform(
+                        post("/api/anzeigen")
+                                .session(session)
+                                .with(sitzungsHeader(session))
+                                .cookie(csrf)
+                                .header("X-XSRF-TOKEN", csrf.getValue())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json)
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.fieldErrors.projektlink").exists());
+
+        // Es darf keine Anzeige gespeichert worden sein.
+        Long anzahl = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM anzeigen a
+                JOIN benutzer b ON b.id = a.eigentuemer_id
+                WHERE b.e_mail = ?
+                """,
+                Long.class,
+                email
+        );
+
+        assertEquals(0L, anzahl);
+    }
+
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "http://example.com/projekt",
+            "https://example.com/projekt",
+            "   "
+    })
+    void gueltigerOderLeererProjektlinkWirdAkzeptiert(
+            String link
+    ) throws Exception {
+
+        String email =
+                "projektlink-" + UUID.randomUUID() + "@example.com";
+
+        MockHttpSession session = registriereBenutzer(email);
+        Cookie csrf = holeCsrfCookie(session);
+
+        Long kategorieId = kategorieRepository
+                .findAllByOrderByNameAsc()
+                .getFirst()
+                .getId();
+
+        Long technologieId = technologieRepository
+                .findAllByOrderByNameAsc()
+                .getFirst()
+                .getId();
+
+        String json = anzeigeJson(
+                kategorieId,
+                technologieId,
+                "\"Dortmund\""
+        ).replace(
+                "\"projektlink\": null",
+                "\"projektlink\": \"%s\"".formatted(link)
+        );
+
+        mvc.perform(
+                        post("/api/anzeigen")
+                                .session(session)
+                                .with(sitzungsHeader(session))
+                                .cookie(csrf)
+                                .header("X-XSRF-TOKEN", csrf.getValue())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json)
+                )
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber());
+
+        // Liest den tatsächlich gespeicherten Projektlink.
+        String gespeichert = jdbcTemplate.queryForObject(
+                """
+                SELECT a.projektlink
+                FROM anzeigen a
+                JOIN benutzer b ON b.id = a.eigentuemer_id
+                WHERE b.e_mail = ?
+                """,
+                String.class,
+                email
+        );
+
+        String erwartet = link.isBlank()
+                ? null
+                : link.strip();
+
+        assertEquals(erwartet, gespeichert);
+    }
+
+    //-----------------------------------Hilfer Methode-------------------------------------------------------
+
     private Cookie holeCsrfCookie(MockHttpSession session)
             throws Exception {
 
@@ -357,7 +490,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         return cookie;
     }
 
-    //Hilfer Methode
+
     private MockHttpSession registriereBenutzer(String email)
             throws Exception {
 
@@ -390,7 +523,7 @@ public class AnzeigeErstellenIntegrationTest extends AbstractPostgresIntegration
         return session;
     }
 
-    //Hilfer Methode
+
     private String anzeigeJson(
             Long kategorieId,
             Long technologieId,

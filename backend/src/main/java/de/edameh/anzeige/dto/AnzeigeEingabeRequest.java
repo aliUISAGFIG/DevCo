@@ -34,7 +34,8 @@ public record AnzeigeEingabeRequest(
         @Size(max = 120)
         String standort,
 
-        @URL
+        @URL(regexp = "(?i)https?://[^\\s]+",
+             message = "Nur gültige HTTP- oder HTTPS-URLs sind erlaubt.")
         @Size(max = 500)
         String projektlink,
 
@@ -49,4 +50,10 @@ public record AnzeigeEingabeRequest(
         Anzeigenstatus status
 
 ) {
+        public AnzeigeEingabeRequest {
+
+                projektlink = projektlink == null || projektlink.isBlank()
+                        ? null
+                        : projektlink.strip();
+        }
 }

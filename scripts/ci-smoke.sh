@@ -128,12 +128,32 @@ csrf_token() {
     awk -F '\t' '$6 == "XSRF-TOKEN" { print $7 }' "$temp/cookies.txt"
 }
 
+pruefe_html_header() {
+
+    grep -qiE '^X-Frame-Options:[[:space:]]*DENY[[:space:]]*$' "$temp/headers"
+
+    grep -qiE '^X-Content-Type-Options:[[:space:]]*nosniff[[:space:]]*$' "$temp/headers"
+
+    grep -qiE '^Referrer-Policy:[[:space:]]*no-referrer[[:space:]]*$' "$temp/headers"
+
+    grep -qiE '^Cache-Control:[[:space:]]*no-store[[:space:]]*$' "$temp/headers"
+
+    grep -qiE "^Content-Security-Policy:[[:space:]]*frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'[[:space:]]*$" "$temp/headers"
+
+    echo "HTML-Sicherheitsheader vorhanden ($modus)."
+}
 
 anfrage 200 GET /
+pruefe_html_header
 grep -q '<div id="root">' "$temp/body"
 cp "$temp/body" "$temp/index.html"
 
 anfrage 200 GET /nachrichten/1
+pruefe_html_header
+cmp "$temp/index.html" "$temp/body"
+
+anfrage 200 GET /index.html
+pruefe_html_header
 cmp "$temp/index.html" "$temp/body"
 
 asset="$(grep -oE 'src="/assets/[^"]+\.js"' "$temp/index.html" \

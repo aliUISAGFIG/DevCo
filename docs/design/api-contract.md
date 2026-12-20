@@ -150,10 +150,10 @@ Rate Limiting ist im Profil `prod` aktiviert; in der Basiskonfiguration (lokal u
 |passwort (Anmeldung)|Mindestens 8 UTF-16-Codeeinheiten, nicht nur Leerraum; maximal 72 UTF-8-Bytes|
 |ueberMich|max. 1000 Zeichen|
 |standort|max. 120 Zeichen|
-|githubLink / linkedinLink|gültige URL, max. 500 Zeichen|
+|githubLink / linkedinLink|gültige HTTP- oder HTTPS-URL, max. 500 Zeichen; optional|
 |titel|5–120 Zeichen|
 |beschreibung|20–5000 Zeichen|
-|projektlink|gültige URL, max. 500 Zeichen|
+|projektlink|gültige HTTP- oder HTTPS-URL, max. 500 Zeichen; optional (Zielvertrag 17.3)|
 |technologieIds pro Anzeige|1–10|
 |technologieIds pro Profil|0–20|
 |nachrichteninhalt|1–2000 Zeichen nach dem Trimmen, nicht leer|
@@ -1029,3 +1029,12 @@ Der Secret- und Repository-Review betrifft Git-Historie, Ignore-Regeln und die l
 ### Security-Review-Hinweis 17.2 (kein geaenderter REST-Vertrag)
 
 Die Dependency- und Image-Pruefung (Maven-Dependency-Inventar, Trivy, npm audit), SHA-Pinning direkter GitHub Actions und Dependabot-Konfiguration betreffen ausschliesslich Build-, CI- und Wartungsprozesse. Keine Aenderung der REST-Endpunkte, JSON-Vertraege, Statuscodes, Session-/CSRF-/Kontobindungsregeln oder DB-Migrationen vorgesehen. Versionsaenderungen nur gezielt nach konkreten Findings und erneuter Abnahme. 17.1 laut Entwickler abgenommen; 17.2 Scans und neuer CI-Lauf noch offen. Letzte direkt gelesene Archivbasis bleibt 19.12.2026 18:18:33. Keine Produktionsfreigabe.
+
+
+### Security-Review 17.3 (Zielvertrag; Abnahme offen)
+
+`POST /api/anzeigen` und `PUT /api/anzeigen/{id}` akzeptieren fuer `projektlink` nur gueltige HTTP-/HTTPS-URLs mit maximal 500 Zeichen nach Normalisierung; null oder leere/whitespace-Eingabe bleibt optional und wird als null behandelt. Andere Protokolle oder ungueltige Werte liefern `400 VALIDATION_ERROR` mit `fieldErrors.projektlink`. Keine automatische Migration vorhandener Links; bestehende ungueltige Links werden weiterhin nicht als klickbare HTTP-/HTTPS-Links dargestellt. Profil-Links bleiben auf HTTP/HTTPS beschraenkt; die Frontend-Formulare verwenden eine entsprechende gemeinsame Validierung. Die REST-Endpunkte, JSON-Feldnamen, Erfolgsstatus, Eigentums-/Teilnehmerregeln, CSRF, Kontobindung und Datenbankmigrationen bleiben unveraendert.
+
+Nginx und Caddy sollen HTML-Antworten der SPA mit X-Frame-Options DENY, CSP `frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`, X-Content-Type-Options nosniff, Referrer-Policy no-referrer und Cache-Control no-store ausliefern; keine vollstaendige script-src-CSP und keine Aenderung des API-Vertrags. Die Smoke-Tests pruefen dies fuer `/`, `/nachrichten/1` und `/index.html` jeweils im HTTP- und TLS-Modus.
+
+Aktuelles Archiv 20.12.2026 00:40:19, HEAD `411e20e`, 275/275 Backend-Testausfuehrungen in mitgelieferten Reports. 17.2 SHA-Pinning, Dependabot und aktualisierte npm-Versionen vorhanden; abschliessende Audit-/Trivy-Berichte nicht vorgelegt. 17.3 Anleitung und statische Teilpruefung, direkte Zod-Assertions und isolierte Nginx-Pruefung erfolgreich; vollstaendige Tests, Caddy, Docker/CI und Browserabnahme noch offen. Keine Produktionsfreigabe.
