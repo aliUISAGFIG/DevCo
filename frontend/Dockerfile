@@ -14,8 +14,8 @@ RUN VITE_USE_MOCK_API=false VITE_API_BASE_URL= npm run build \
 
 FROM caddy:2.11.9-alpine AS tls-runtime
 
-RUN addgroup -S -g 10002 edameh \
-    && adduser -S -D -H -u 10002 -G edameh edameh \
+RUN addgroup -S -g 10002 devco \
+    && adduser -S -D -H -u 10002 -G devco devco \
     && chown -R 10002:10002 /data /config
 
 COPY Caddyfile /etc/caddy/Caddyfile

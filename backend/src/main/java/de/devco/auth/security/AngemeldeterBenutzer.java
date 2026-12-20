@@ -1,0 +1,10 @@
+package de.devco.auth.security;
+
+import java.io.Serializable;
+
+public record AngemeldeterBenutzer(Long id) implements Serializable {
+
+
+
+
+}

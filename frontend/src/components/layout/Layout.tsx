@@ -16,6 +16,8 @@ import { DropdownMenu } from 'radix-ui';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import { api } from '@/api/endpoints';
+import logoLight from '@/assets/devco-logo-light.webp';
+import logoDark from '@/assets/devco-logo-dark.webp';
 import { sitzungUebernehmen } from '@/api/session';
 import {useMe, useUngeleseneNachrichten,} from '@/api/queries';
 import { useMockApi } from '@/app/config/env';
@@ -23,7 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Avatar, Skeleton } from '@/components/shared/common';
 import { cn } from '@/lib/utils';
-import logo from '@/assets/edameh-logo.png';
+
 
 const DevToolbar = import.meta.env.DEV
     ? lazy(() => import('@/mocks/DevToolbar'))
@@ -33,29 +35,24 @@ export function Logo() {
   return (
       <Link
           to="/"
-          aria-label="Edameh – Startseite"
+          aria-label="DevCo – Startseite"
           className="inline-flex min-h-11 shrink-0 items-center rounded-lg"
       >
-      <span className="relative block w-28 sm:w-40">
-
         <img
-            src={logo}
-            alt="Edameh"
-            width={2048}
-            height={682}
-            className="block h-auto w-full dark:[clip-path:inset(0_70%_0_0)]"
-        />
-
-        <img
-            src={logo}
+            src={logoLight}
             alt=""
-            aria-hidden="true"
             width={2048}
             height={682}
-            className="pointer-events-none absolute inset-0 hidden h-full w-full dark:block [clip-path:inset(0_0_0_30%)] [filter:brightness(0)_invert(1)]"
+            className="block h-auto w-28 sm:w-31 dark:hidden"
         />
 
-      </span>
+        <img
+            src={logoDark}
+            alt=""
+            width={2048}
+            height={682}
+            className="hidden h-auto w-28 sm:w-31 dark:block"
+        />
       </Link>
   );
 }
@@ -123,8 +120,8 @@ export function Layout() {
   const [dark, setDark] = useState(() => {
     try {
       return (
-          localStorage.getItem('edameh-theme') === 'dark' ||
-          (!localStorage.getItem('edameh-theme') &&
+          localStorage.getItem('devco-theme') === 'dark' ||
+          (!localStorage.getItem('devco-theme') &&
               matchMedia('(prefers-color-scheme: dark)').matches)
       );
     } catch {
@@ -137,7 +134,7 @@ export function Layout() {
 
     try {
       localStorage.setItem(
-          'edameh-theme',
+          'devco-theme',
           dark ? 'dark' : 'light',
       );
     } catch {
@@ -146,7 +143,7 @@ export function Layout() {
   }, [dark]);
 
   useEffect(() => {
-    document.title = 'Edameh · Gemeinsam weiterbauen';
+    document.title = 'DevCo · Gemeinsam weiterbauen';
 
     window.scrollTo({ top: 0 });
 
@@ -228,16 +225,9 @@ export function Layout() {
           Zum Inhalt springen
         </a>
 
-        <header className="sticky top-0 z-40 shrink-0 border-b bg-card/95 backdrop-blur">
+        <header className="sticky top-0 z-40 shrink-0 border-b bg-card">
 
-          <div
-              className={cn(
-                  'flex h-[72px] items-center gap-3 lg:gap-6',
-                  nachrichtenAnsicht
-                      ? 'w-full px-4 md:px-6'
-                      : 'container-app',
-              )}
-          >
+          <div className="flex h-[72px] w-full items-center gap-3 px-4 md:px-6 lg:gap-6">
 
             <Logo />
 
@@ -261,7 +251,7 @@ export function Layout() {
 
                       className={({ isActive }) =>
                           cn(
-                              'border-b-2 py-6 text-sm font-medium transition-colors',
+                              'border-b-2 py-3 text-sm font-medium transition-colors',
                               isActive
                                   ? 'border-primary text-primary'
                                   : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -545,7 +535,7 @@ export function Layout() {
                 </p>
 
                 <span className="text-xs text-muted-foreground">
-              © {new Date().getFullYear()} Edameh
+              © {new Date().getFullYear()} DevCo
             </span>
 
               </div>

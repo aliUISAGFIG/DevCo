@@ -1,4 +1,4 @@
-# End-to-End-Abnahme - Edameh
+# End-to-End-Abnahme - DevCo
 
 **Status:** vorbereitet, nicht ausgefuehrt / nicht freigegeben.
 
@@ -21,7 +21,7 @@ docker compose -p edameh-e2e-http --env-file .env.smoke -f compose.smoke.yaml up
 docker compose -p edameh-e2e-http --env-file .env.smoke -f compose.smoke.yaml ps
 ```
 
-Portkonflikte mit einem vorhandenen Smoke-Stack vorher kontrolliert aufloesen. Keine Entwicklungsdatenbank loeschen; keine `down -v`-Operation. HTTP ausschliesslich lokal. TLS-Kontrolllauf separat ueber bestehenden lokalen TLS-Stack (`compose.tls.yaml`, `.env.tls`, `https://edameh.localhost:8443`) mit gepruefter lokaler Caddy-CA und ohne Zertifikats-Bypass. Datenbestaende beider Stacks sind getrennt.
+Portkonflikte mit einem vorhandenen Smoke-Stack vorher kontrolliert aufloesen. Keine Entwicklungsdatenbank loeschen; keine `down -v`-Operation. HTTP ausschliesslich lokal. TLS-Kontrolllauf separat ueber bestehenden lokalen TLS-Stack (`compose.tls.yaml`, `.env.tls`, `https://devco.localhost:8443`) mit gepruefter lokaler Caddy-CA und ohne Zertifikats-Bypass. Datenbestaende beider Stacks sind getrennt.
 
 Drei unabhaengige Cookie-Kontexte: A = E2E Alice (Eigentuemer), B = E2E Bob (Interessent), C = E2E Clara (Drittbenutzer). C ist vor Registrierung Gast. Zwei normale Tabs desselben Profils sind keine getrennten Konten; mehrere InPrivate-Fenster koennen ebenfalls Cookies teilen.
 

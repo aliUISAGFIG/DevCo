@@ -142,7 +142,7 @@ async function response(
         ) {
 
             window.dispatchEvent(
-                new Event('edameh:session-changed'),
+                new Event('devco:session-changed'),
             );
         }
 
@@ -152,7 +152,7 @@ async function response(
             !['/api/benutzer/ich', '/api/anmeldung'].includes(path)
         ) {
             window.dispatchEvent(
-                new Event('edameh:session-expired'),
+                new Event('devco:session-expired'),
             );
         }
 
@@ -219,7 +219,7 @@ export function bodyFuerBenutzer(
         ...body(method, value),
 
         headers: {
-            'X-Edameh-Benutzer': String(benutzerId),
+            'X-DevCo-Benutzer': String(benutzerId),
         },
     };
 }

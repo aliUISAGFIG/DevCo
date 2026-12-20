@@ -1,4 +1,4 @@
-# Frontend-Vorgaben – Edameh
+# Frontend-Vorgaben – DevCo
 
 Dieses Dokument ergänzt die Mockups und den API Contract. Es verhindert, dass ein Frontend-Generator fehlende Produktentscheidungen selbst erfindet.
 

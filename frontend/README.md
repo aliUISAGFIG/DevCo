@@ -1,4 +1,4 @@
-# Edameh Frontend
+# DevCo Frontend
 
 Deutschsprachige React-SPA für die Zusammenarbeit an Softwareprojekten. Die Oberfläche nutzt derzeit MSW; fachliche Spring-Boot-Endpunkte sind noch nicht implementiert. Verbindliche API-Quelle: [API Contract](../docs/design/api-contract.md).
 
@@ -62,7 +62,7 @@ Die Oberfläche bietet Formularfehler, Skeletons, leere Zustände, Wiederholen b
 
 MSW fängt die dokumentierten HTTP-Anfragen ab. Komponenten enthalten keine Seed-Daten. Der Mock hält Benutzer, Profile, Anzeigen und Nachrichten ausschließlich im Arbeitsspeicher. Ein Reload stellt den Ausgangszustand wieder her und meldet die Demo-Sitzung ab. Registrierung legt ein leeres Profil an und meldet automatisch an. Anmeldung prüft Demo-Zugangsdaten; dies ist keine produktive Authentifizierung.
 
-Demo-Passwort für alle Seed-Konten: `EdamehDemo2026!` (öffentliches Testdatum, kein Secret).
+Demo-Passwort für alle Seed-Konten: `DevCoDemo2026!` (öffentliches Testdatum, kein Secret).
 
 | E-Mail              | Szenario                                                    |
 | ------------------- | ----------------------------------------------------------- |

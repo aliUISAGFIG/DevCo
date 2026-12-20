@@ -1,4 +1,4 @@
-# MVP – Edameh
+# MVP – DevCo
 
 ## Teil des MVP
 

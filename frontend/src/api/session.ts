@@ -3,7 +3,7 @@ import type { Benutzer } from '@/types/api';
 import { useMockApi } from '@/app/config/env';
 import { api } from './endpoints';
 
-export const SITZUNGSWECHSEL_KEY = 'edameh:session-change';
+export const SITZUNGSWECHSEL_KEY = 'devco:session-change';
 
 /**
  * Informiert andere Browser-Tabs über einen Sitzungswechsel.
@@ -165,12 +165,12 @@ export function sitzungSynchronisieren(
     }
 
     window.addEventListener(
-        'edameh:session-expired',
+        'devco:session-expired',
         sitzungAbgelaufen,
     );
 
     window.addEventListener(
-        'edameh:session-changed',
+        'devco:session-changed',
         einmalNeuLaden,
     );
 
@@ -191,12 +191,12 @@ export function sitzungSynchronisieren(
         window.removeEventListener('pageshow', seiteAngezeigt);
 
         window.removeEventListener(
-            'edameh:session-expired',
+            'devco:session-expired',
             sitzungAbgelaufen,
         );
 
         window.removeEventListener(
-            'edameh:session-changed',
+            'devco:session-changed',
             einmalNeuLaden,
         );
     };

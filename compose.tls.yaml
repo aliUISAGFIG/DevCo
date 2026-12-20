@@ -21,17 +21,17 @@ services:
   backend:
     build:
       context: ./backend
-    image: edameh-backend:tls
+    image: devco-backend:tls
     environment:
       SPRING_PROFILES_ACTIVE: prod,docker-tls
-      EDAMEH_DB_URL: jdbc:postgresql://postgres:5432/edameh_tls
-      EDAMEH_DB_USERNAME: edameh_tls
-      EDAMEH_DB_PASSWORD: ${TLS_DB_PASSWORD:?TLS_DB_PASSWORD fehlt}
-      EDAMEH_CORS_ALLOWED_ORIGINS: ""
+      DEVCO_DB_URL: jdbc:postgresql://postgres:5432/edameh_tls
+      DEVCO_DB_USERNAME: edameh_tls
+      DEVCO_DB_PASSWORD: ${TLS_DB_PASSWORD:?TLS_DB_PASSWORD fehlt}
+      DEVCO_CORS_ALLOWED_ORIGINS: ""
 
       # Nur im lokalen TLS-Test: IP-Pruefung ohne Cookie- oder Body-Logging.
       SPRING_APPLICATION_JSON: >-
-        {"server":{"tomcat":{"accesslog":{"enabled":true,"request-attributes-enabled":true,"buffered":false,"directory":"/tmp/edameh-access","pattern":"%a %m %U %s"}}}}
+        {"server":{"tomcat":{"accesslog":{"enabled":true,"request-attributes-enabled":true,"buffered":false,"directory":"/tmp/devco-access","pattern":"%a %m %U %s"}}}}
 
     depends_on:
       postgres:
@@ -44,10 +44,10 @@ services:
     build:
       context: ./frontend
       target: tls-runtime
-    image: edameh-frontend:tls
+    image: devco-frontend:tls
     environment:
-      EDAMEH_SITE_ADDRESS: edameh.localhost:8443
-      EDAMEH_PUBLIC_PORT: "8443"
+      DEVCO_SITE_ADDRESS: devco.localhost:8443
+      DEVCO_PUBLIC_PORT: "8443"
     depends_on:
       backend:
         condition: service_started

@@ -114,7 +114,7 @@ export function DiscoverPage() {
                             <span className="text-primary">ein gutes Team.</span>
                         </h1>
                         <p className="mt-4 max-w-xl text-sm text-muted-foreground md:text-base">
-                            Edameh verbindet Menschen für Softwareprojekte. Finde ein Projekt zum Mitmachen oder
+                            DevCo verbindet Menschen für Softwareprojekte. Finde ein Projekt zum Mitmachen oder
                             Unterstützung für deine eigene Idee.
                         </p>
                         <div className="mt-6 flex flex-wrap gap-3">

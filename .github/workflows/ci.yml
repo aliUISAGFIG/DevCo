@@ -1,4 +1,4 @@
-name: Edameh CI
+name: DevCo CI
 
 on:
   push:

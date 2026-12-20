@@ -1,8 +1,8 @@
-# Domänenmodell – Edameh
+# Domänenmodell – DevCo
 
 ## 1. Zweck
 
-Dieses Dokument beschreibt die zentralen fachlichen Konzepte von Edameh, ihre Beziehungen und die wichtigsten Geschäftsregeln. Das Modell ist unabhängig von JPA und der konkreten Datenbankimplementierung.
+Dieses Dokument beschreibt die zentralen fachlichen Konzepte von DevCo, ihre Beziehungen und die wichtigsten Geschäftsregeln. Das Modell ist unabhängig von JPA und der konkreten Datenbankimplementierung.
 
 ## 2. Zentrale Domänenobjekte
 

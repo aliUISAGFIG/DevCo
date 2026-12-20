@@ -64,7 +64,7 @@ describe('Arbeitsweisen: Schema und HTTP', () => {
                 empty(path, {
                     ...body(method, data),
                     headers: {
-                        'X-Edameh-Benutzer': '1',
+                        'X-DevCo-Benutzer': '1',
                     },
                 }),
             ).rejects.toMatchObject({

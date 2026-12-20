@@ -1,0 +1,53 @@
+package de.devco.auth.service;
+
+
+import de.devco.auth.dto.RegistrierungRequest;
+import de.devco.auth.exception.EmailBereitsRegistriertException;
+import de.devco.auth.exception.PasswortBestaetigungException;
+import de.devco.benutzer.domain.Benutzer;
+import de.devco.benutzer.dto.BenutzerResponse;
+import de.devco.benutzer.repository.BenutzerRepository;
+import de.devco.profile.domain.Profil;
+import de.devco.profile.repository.ProfilRepository;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class RegistrierungService {
+
+    private final BenutzerRepository benutzerRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final ProfilRepository profilRepository;
+
+    @Transactional
+    public BenutzerResponse registrierung(RegistrierungRequest registergRequest) {
+
+        if (!registergRequest.passwort().equals(registergRequest.passwortBestaetigung())) {
+            throw new PasswortBestaetigungException();
+        }
+
+        if (benutzerRepository.existsByeMailIgnoreCase(registergRequest.eMail())) {
+            throw new EmailBereitsRegistriertException();
+        }
+
+        String hashpaswort =
+                passwordEncoder.encode(registergRequest.passwort());
+
+        Benutzer benutzer = new Benutzer(registergRequest.eMail(), hashpaswort, registergRequest.anzeigename());
+        Benutzer savedBenutzer = benutzerRepository.save(benutzer);
+
+        Profil profil = new Profil(savedBenutzer);
+        profilRepository.save(profil);
+
+        return new BenutzerResponse(
+                savedBenutzer.getId(),
+                savedBenutzer.getEMail(),
+                savedBenutzer.getAnzeigename()
+        );
+    }
+
+
+}

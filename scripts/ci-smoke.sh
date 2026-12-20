@@ -17,7 +17,7 @@ case "$modus" in
         ;;
     tls)
         datei=compose.tls.yaml
-        basis=https://edameh.localhost:8443
+        basis=https://devco.localhost:8443
         secure=TRUE
         ;;
     *)
@@ -29,7 +29,7 @@ esac
 
 umask 077
 temp="$(mktemp -d)"
-projekt="edameh-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${modus}"
+projekt="devco-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${modus}"
 
 compose() {
     docker compose -p "$projekt" --env-file "$temp/test.env" -f "$datei" "$@"
@@ -63,8 +63,8 @@ trap 'exit 143' TERM
 passwort="$(openssl rand -hex 24)"
 
 cat > "$temp/test.env" <<EOF
-SMOKE_DB_NAME=edameh_ci
-SMOKE_DB_USER=edameh_ci
+SMOKE_DB_NAME=devco_ci
+SMOKE_DB_USER=devco_ci
 SMOKE_DB_PASSWORD=$passwort
 TLS_DB_PASSWORD=$passwort
 EOF
@@ -88,7 +88,7 @@ if [[ "$modus" == "tls" ]]; then
     done
 
     test -s "$temp/root.crt"
-    curl_optionen+=(--cacert "$temp/root.crt" --resolve edameh.localhost:8443:127.0.0.1)
+    curl_optionen+=(--cacert "$temp/root.crt" --resolve devco.localhost:8443:127.0.0.1)
 fi
 
 
@@ -221,7 +221,7 @@ jq -e '.code == "SESSION_CHANGED"' "$temp/body" >/dev/null
 
 anfrage 204 POST /api/abmeldung \
     -H "X-XSRF-TOKEN: $token" \
-    -H "X-Edameh-Benutzer: $konto_id"
+    -H "X-DevCo-Benutzer: $konto_id"
 
 anfrage 401 GET /api/benutzer/ich
 

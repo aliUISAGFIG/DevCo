@@ -1,4 +1,4 @@
-# Datenbankentwurf – Edameh
+# Datenbankentwurf – DevCo
 
 ## Übersicht
 

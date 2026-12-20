@@ -1,6 +1,6 @@
 import type { Anzeige, Benutzer, Nachricht, Profil } from '@/types/api';
 
-export const demoPassword = 'EdamehDemo2026!'; // Public, fictional demo credential only.
+export const demoPassword = 'DevCoDemo2026!'; // Public, fictional demo credential only.
 export const categories = [
   'BACKEND',
   'FRONTEND',

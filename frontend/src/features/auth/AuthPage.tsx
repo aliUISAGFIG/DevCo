@@ -145,7 +145,7 @@ export function RegisterForm() {
 
       sitzungUebernehmen(client, user);
 
-      toast.success('Willkommen bei Edameh!');
+      toast.success('Willkommen bei DevCo!');
 
       await navigate(
           safeReturn(params.get('weiter')),

@@ -72,7 +72,7 @@ describe('API-Client', () => {
             const sessionChanged = vi.fn();
 
             window.addEventListener(
-                'edameh:session-changed',
+                'devco:session-changed',
                 sessionChanged,
             );
 
@@ -83,7 +83,7 @@ describe('API-Client', () => {
 
                     db.sessionId = 2;
 
-                    return csrfAntwort('edameh-demo-csrf');
+                    return csrfAntwort('devco-demo-csrf');
                 }),
             );
 
@@ -127,7 +127,7 @@ describe('API-Client', () => {
             } finally {
 
                 window.removeEventListener(
-                    'edameh:session-changed',
+                    'devco:session-changed',
                     sessionChanged,
                 );
             }
@@ -168,7 +168,7 @@ describe('API-Client', () => {
             const sessionChanged = vi.fn();
 
             window.addEventListener(
-                'edameh:session-changed',
+                'devco:session-changed',
                 sessionChanged,
             );
 
@@ -213,7 +213,7 @@ describe('API-Client', () => {
             } finally {
 
                 window.removeEventListener(
-                    'edameh:session-changed',
+                    'devco:session-changed',
                     sessionChanged,
                 );
             }
@@ -368,7 +368,7 @@ describe('API-Client', () => {
         const sessionExpired = vi.fn();
 
         window.addEventListener(
-            'edameh:session-expired',
+            'devco:session-expired',
             sessionExpired,
         );
 
@@ -425,7 +425,7 @@ describe('API-Client', () => {
 
         } finally {
             window.removeEventListener(
-                'edameh:session-expired',
+                'devco:session-expired',
                 sessionExpired,
             );
         }

@@ -9,6 +9,7 @@ import {
 import { Link, useLocation } from 'react-router';
 import { ArrowLeft, ArrowRight, Search, CircleAlert, Inbox } from 'lucide-react';
 import { ApiError } from '@/api/client';
+import { TechnologieIcon } from './TechnologieIcon';
 import type { Katalogeintrag } from '@/types/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -255,7 +256,8 @@ export function MultiSelect({
                   aria-invalid={!!error}
                   className="size-4 accent-primary"
                 />
-                {t.name}
+                  {t.name}
+                  <TechnologieIcon name={t.name} />
               </label>
             ))}
         </div>

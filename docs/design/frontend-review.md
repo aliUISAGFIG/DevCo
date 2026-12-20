@@ -20,7 +20,7 @@ Die Aktualisierung im Postfach lud bisher nur die Gesprächsübersicht neu.
 
 | Bereich | Änderung | Erhalten |
 | --- | --- | --- |
-| Start | Kürzere Einführung mit konkreter Erklärung von Edameh; dekorative schwebende Karten entfernt | Einstieg in Suche und Veröffentlichung |
+| Start | Kürzere Einführung mit konkreter Erklärung von DevCo; dekorative schwebende Karten entfernt | Einstieg in Suche und Veröffentlichung |
 | Anzeigenliste | Kompakter Seitentitel statt Hero; ruhiger Filterbereich, umbruchfähige Filterchips, lesbare Details-Aktion | URL-Filter, AND-Semantik, Sortierung, Pagination |
 | Registrierung / Anmeldung | Sichtbare Hauptüberschrift auch mobil; Hinweise zu Name/Passwort; konsistente Feldfehler | Validierung, Session, Rücksprungziel |
 | Anzeigendetails | Kontakt/Verwaltung direkt nach dem Titel im mobilen DOM; offene Textabschnitte statt weiterer Karten | Eigentümerrechte, CLOSED-/Soft-Delete-Regeln, Kontaktbeschränkung im Mock |

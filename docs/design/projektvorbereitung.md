@@ -1,4 +1,4 @@
-# Projektvorbereitung – Edameh
+# Projektvorbereitung – DevCo
 
 Dieses Dokument beschreibt die technischen Grundentscheidungen vor Beginn der Backend-Implementierung.
 
@@ -25,7 +25,7 @@ Weitere fachliche Quellen:
 
 ## 2. Architektur
 
-Edameh wird als modularer Monolith umgesetzt:
+DevCo wird als modularer Monolith umgesetzt:
 
 - eine Spring-Boot-Anwendung
 - eine PostgreSQL-Datenbank
@@ -51,7 +51,7 @@ Edameh wird als modularer Monolith umgesetzt:
 ## 4. Package-Struktur
 
 ```text
-de.edameh
+de.devco
 ├── auth
 ├── benutzer
 ├── profil

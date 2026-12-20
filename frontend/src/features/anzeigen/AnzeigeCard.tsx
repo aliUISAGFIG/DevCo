@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import {Link} from 'react-router';
 import {
     ArrowUpRight,
     MapPin,
@@ -10,14 +10,15 @@ import {
     Boxes,
     MessageSquare,
 } from 'lucide-react';
-import type { AnzeigeListe, Anzeigenstatus } from '@/types/api';
-import { anzeigentypen, arbeitsweisen, datum, kategorieName, projektstaende } from '@/lib/labels';
-import { Avatar } from '@/components/shared/common';
-import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import type {AnzeigeListe, Anzeigenstatus} from '@/types/api';
+import {anzeigentypen, arbeitsweisen, datum, kategorieName, projektstaende} from '@/lib/labels';
+import {Avatar} from '@/components/shared/common';
+import {TechnologieIcon} from '@/components/shared/TechnologieIcon';
+import {cn} from '@/lib/utils';
+import {Badge} from '@/components/ui/badge';
+import {Button} from '@/components/ui/button';
 
-export function StatusBadge({ status }: { status: Anzeigenstatus }) {
+export function StatusBadge({status}: { status: Anzeigenstatus }) {
     return (
         <Badge
             className={cn(
@@ -27,7 +28,7 @@ export function StatusBadge({ status }: { status: Anzeigenstatus }) {
                     : 'bg-muted text-muted-foreground',
             )}
         >
-            <span className="size-1.5 rounded-full bg-current" />
+            <span className="size-1.5 rounded-full bg-current"/>
             {status === 'ACTIVE' ? 'Aktiv' : 'Geschlossen'}
         </Badge>
     );
@@ -57,20 +58,21 @@ export function AnzeigeCard({
         )[anzeige.kategorie.name] ?? Layers3;
 
     return (
-        <article className="panel flex h-full min-w-0 flex-col p-5 transition-colors duration-200 focus-within:border-primary/60 md:p-6">
+        <article
+            className="panel flex h-full min-w-0 flex-col p-5 transition-colors duration-200 focus-within:border-primary/60 md:p-6">
 
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
 
                 <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                     <span className="flex size-9 items-center justify-center rounded-lg bg-accent text-primary">
-                        <Icon size={18} />
+                        <Icon size={18}/>
                     </span>
                     {kategorieName(anzeige.kategorie.name)}
                 </span>
 
                 {/* Der Anzeigentyp kommt direkt aus der Listenantwort. */}
                 {anzeige.status === 'CLOSED' || !name ? (
-                    <StatusBadge status={anzeige.status} />
+                    <StatusBadge status={anzeige.status}/>
                 ) : (
                     <span className="text-xs font-medium text-primary">
                         {anzeigentypen[anzeige.anzeigentyp]}
@@ -91,8 +93,9 @@ export function AnzeigeCard({
             <div className="mb-5 flex flex-wrap gap-1.5">
                 {anzeige.technologien.map((t) => (
                     <span key={t.id} className="badge">
-                        {t.name}
-                    </span>
+        {t.name}
+                        <TechnologieIcon name={t.name}/>
+    </span>
                 ))}
             </div>
 
@@ -108,13 +111,13 @@ export function AnzeigeCard({
 
                 {anzeige.standort && (
                     <p className="flex items-center gap-2">
-                        <MapPin size={13} />
+                        <MapPin size={13}/>
                         {anzeige.standort}
                     </p>
                 )}
 
                 <p className="flex items-center gap-2">
-                    <Layers3 size={13} />
+                    <Layers3 size={13}/>
                     {projektstaende[anzeige.projektstand]}
                 </p>
 
@@ -123,7 +126,7 @@ export function AnzeigeCard({
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
 
                 <div className="flex min-w-0 items-center gap-2.5">
-                    {name && <Avatar name={name} />}
+                    {name && <Avatar name={name}/>}
                     <div className="min-w-0">
                         {name && <p className="text-xs font-medium">{name}</p>}
                         <p className="text-xs text-muted-foreground">
@@ -138,7 +141,7 @@ export function AnzeigeCard({
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-primary transition-colors hover:bg-accent"
                 >
                     Details
-                    <ArrowUpRight size={17} />
+                    <ArrowUpRight size={17}/>
                 </Link>
 
             </div>
@@ -147,7 +150,7 @@ export function AnzeigeCard({
             {kontakt && anzeige.status === 'ACTIVE' && (
                 <Button asChild size="sm" className="mt-4 w-full">
                     <Link to={`/nachrichten/neu/${anzeige.id}`}>
-                        <MessageSquare />
+                        <MessageSquare/>
                         Nachricht senden
                     </Link>
                 </Button>
