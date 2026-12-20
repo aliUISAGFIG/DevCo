@@ -1,4 +1,4 @@
-# User Flows – Edameh
+# User Flows – DevCo
 
 ## Flow 1 – Registrierung und Anmeldung
 

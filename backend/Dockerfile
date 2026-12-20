@@ -30,9 +30,9 @@ FROM eclipse-temurin:25-jre-noble AS runtime
 WORKDIR /app
 
 # Fuehrt die Anwendung ohne Root-Rechte aus.
-RUN groupadd --system --gid 10001 edameh \
-    && useradd --system --uid 10001 --gid edameh \
-       --no-create-home --shell /usr/sbin/nologin edameh
+RUN groupadd --system --gid 10001 devco \
+    && useradd --system --uid 10001 --gid devco \
+       --no-create-home --shell /usr/sbin/nologin devco
 
 COPY --from=build /workspace/target/*.jar /app/app.jar
 

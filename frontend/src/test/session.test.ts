@@ -113,11 +113,11 @@ describe('Sitzungssynchronisierung', () => {
             );
 
             window.dispatchEvent(
-                new Event('edameh:session-changed'),
+                new Event('devco:session-changed'),
             );
 
             window.dispatchEvent(
-                new Event('edameh:session-changed'),
+                new Event('devco:session-changed'),
             );
 
             expect(
@@ -178,7 +178,7 @@ describe('Sitzungssynchronisierung', () => {
 
         window.dispatchEvent(
             new StorageEvent('storage', {
-                key: 'edameh-theme',
+                key: 'devco-theme',
                 newValue: 'dark',
             }),
         );
@@ -241,7 +241,7 @@ describe('Sitzungssynchronisierung', () => {
         stoppen = sitzungSynchronisieren(client, reload);
 
         window.dispatchEvent(
-            new Event('edameh:session-expired'),
+            new Event('devco:session-expired'),
         );
 
         expect(reload).toHaveBeenCalledTimes(1);

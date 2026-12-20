@@ -2,7 +2,7 @@ services:
   postgres:
     image: postgres:17
 
-    container_name: edameh-postgres
+    container_name: devco-postgres
 
     environment:
       POSTGRES_DB: ${POSTGRES_DB}

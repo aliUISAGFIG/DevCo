@@ -1,4 +1,4 @@
-# Problem Statement – Edameh
+# Problem Statement – DevCo
 
 ## Zielgruppe
 
@@ -14,10 +14,10 @@ Gleichzeitig gibt es Menschen, die gerne an echten Projekten mitarbeiten und pra
 
 ## Lösung
 
-Edameh bietet eine Plattform, auf der Nutzerinnen und Nutzer Kooperationsanzeigen für Softwareprojekte veröffentlichen können.
+DevCo bietet eine Plattform, auf der Nutzerinnen und Nutzer Kooperationsanzeigen für Softwareprojekte veröffentlichen können.
 
 Eine Anzeige kann entweder ausdrücken, dass jemand Unterstützung für ein eigenes Projekt sucht, oder dass jemand ein Projekt zum Mitmachen sucht.
 
 Andere Nutzer können aktive Anzeigen durchsuchen, filtern und die Ersteller direkt über ein internes Nachrichtensystem kontaktieren.
 
-Wenn sich zwei Personen gefunden haben, entscheiden sie selbst, wie und wo sie ihre weitere Zusammenarbeit fortsetzen. Edameh dient hauptsächlich dazu, passende Personen miteinander in Kontakt zu bringen.
+Wenn sich zwei Personen gefunden haben, entscheiden sie selbst, wie und wo sie ihre weitere Zusammenarbeit fortsetzen. DevCo dient hauptsächlich dazu, passende Personen miteinander in Kontakt zu bringen.

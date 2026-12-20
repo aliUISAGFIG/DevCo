@@ -21,13 +21,13 @@ services:
   backend:
     build:
       context: ./backend
-    image: edameh-backend:smoke
+    image: devco-backend:smoke
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      EDAMEH_DB_URL: jdbc:postgresql://postgres:5432/${SMOKE_DB_NAME:?SMOKE_DB_NAME fehlt}
-      EDAMEH_DB_USERNAME: ${SMOKE_DB_USER:?SMOKE_DB_USER fehlt}
-      EDAMEH_DB_PASSWORD: ${SMOKE_DB_PASSWORD:?SMOKE_DB_PASSWORD fehlt}
-      EDAMEH_CORS_ALLOWED_ORIGINS: ""
+      DEVCO_DB_URL: jdbc:postgresql://postgres:5432/${SMOKE_DB_NAME:?SMOKE_DB_NAME fehlt}
+      DEVCO_DB_USERNAME: ${SMOKE_DB_USER:?SMOKE_DB_USER fehlt}
+      DEVCO_DB_PASSWORD: ${SMOKE_DB_PASSWORD:?SMOKE_DB_PASSWORD fehlt}
+      DEVCO_CORS_ALLOWED_ORIGINS: ""
       SERVER_ADDRESS: 0.0.0.0
       SERVER_PORT: "8080"
 
@@ -45,7 +45,7 @@ services:
   frontend:
     build:
       context: ./frontend
-    image: edameh-frontend:smoke
+    image: devco-frontend:smoke
     depends_on:
       backend:
         condition: service_started

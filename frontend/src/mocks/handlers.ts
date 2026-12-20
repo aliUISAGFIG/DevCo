@@ -27,7 +27,7 @@ import {
 } from './data';
 
 const path = (suffix: string) => `${apiBase}/api${suffix}`;
-const csrf = 'edameh-demo-csrf';
+const csrf = 'devco-demo-csrf';
 
 class Failure extends Error {
   constructor(
@@ -359,7 +359,7 @@ function handler(
         const benutzer = current();
 
         const erwartet = request.headers.get(
-            'X-Edameh-Benutzer',
+            'X-DevCo-Benutzer',
         );
 
         if (erwartet !== String(benutzer.id)) {

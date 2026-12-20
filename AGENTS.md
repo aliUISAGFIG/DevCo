@@ -1,8 +1,8 @@
-\# Edameh – Arbeitsregeln
+\# DevCo – Arbeitsregeln
 
 
 
-Dieses Repository gehört zum langfristigen Softwareprojekt Edameh.
+Dieses Repository gehört zum langfristigen Softwareprojekt DevCo.
 
 
 

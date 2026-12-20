@@ -3,10 +3,11 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { Logo } from '@/components/layout/Layout';
-import logo from '@/assets/edameh-logo.png';
+import logoLight from '@/assets/devco-logo-light.webp';
+import logoDark from '@/assets/devco-logo-dark.webp';
 import { renderPage } from './render';
 
-describe('Edameh Branding', () => {
+describe('DevCo Branding', () => {
 
 
     it('zeigt das originale Logo ohne zusätzlichen Punkt', () => {
@@ -14,16 +15,14 @@ describe('Edameh Branding', () => {
         renderPage(<Logo />);
 
         const link = screen.getByRole('link', {
-            name: 'Edameh – Startseite',
+            name: 'DevCo – Startseite',
         });
 
-        const bild = within(link).getByRole('img', {
-            name: 'Edameh',
-        });
+        const [hellesLogo, dunklesLogo] = within(link).getAllByAltText('');
 
-        expect(bild).toBeVisible();
-
-        expect(bild).toHaveAttribute('src', logo);
+        expect(hellesLogo).toBeVisible();
+        expect(hellesLogo).toHaveAttribute('src', logoLight);
+        expect(dunklesLogo).toHaveAttribute('src', logoDark);
 
         expect(link).toHaveAttribute('href', '/');
 
@@ -48,7 +47,7 @@ describe('Edameh Branding', () => {
 
         await user.click(
             screen.getByRole('link', {
-                name: 'Edameh – Startseite',
+                name: 'DevCo – Startseite',
             }),
         );
 

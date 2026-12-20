@@ -3,7 +3,7 @@ import { Slot } from 'radix-ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
-// shadcn/ui Button pattern, adapted to Edameh's design tokens.
+// shadcn/ui Button pattern, adapted to DevCo's design tokens.
 const buttonVariants = cva(
   'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-[color,background-color,border-color,opacity,transform] duration-150 motion-safe:active:scale-[.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4',
   {
