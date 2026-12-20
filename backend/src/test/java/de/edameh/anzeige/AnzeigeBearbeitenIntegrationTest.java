@@ -196,7 +196,7 @@ public class AnzeigeBearbeitenIntegrationTest extends AbstractPostgresIntegratio
         assertEquals("Essen", anzeige.getStandort());
         assertNull(anzeige.getProjektlink());
 
-        // اطلاعات غیرقابل ویرایش باید حفظ شوند.
+
         assertEquals(
                 eigentuemerId,
                 anzeige.getEigentuemer().getId()
@@ -307,6 +307,83 @@ public class AnzeigeBearbeitenIntegrationTest extends AbstractPostgresIntegratio
 
         titelUnveraendert();
 
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "ftp://example.com/projekt",
+            "file:///tmp/projekt",
+            "javascript:void(0)"
+    })
+    void ungueltigerProjektlinkBeimBearbeitenWirdAbgelehnt(
+            String link
+    ) throws Exception {
+
+        String json = geaenderteDaten()
+                .replace(
+                        "\"https://example.com/alt\"",
+                        "\"%s\"".formatted(link)
+                );
+
+        bearbeiten(eigentuemerId, anzeigeId, json)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.fieldErrors.projektlink").exists());
+
+        // Die vorhandenen Anzeigendaten müssen unverändert bleiben.
+        Anzeige anzeige = ladeNeu();
+
+        assertEquals(
+                "https://example.com/alt",
+                anzeige.getProjektlink()
+        );
+
+        assertEquals(
+                ALTE_ZEIT,
+                anzeige.getAktualisiertAm()
+        );
+
+        titelUnveraendert();
+    }
+
+    /**
+     * Erlaubt gültige HTTP-/HTTPS-Links
+     * sowie das Entfernen eines Projektlinks.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "http://example.com/projekt",
+            "https://example.com/projekt",
+            "   "
+    })
+    void gueltigerOderLeererProjektlinkKannGespeichertWerden(
+            String link
+    ) throws Exception {
+
+        String json = geaenderteDaten()
+                .replace(
+                        "\"https://example.com/alt\"",
+                        "\"%s\"".formatted(link)
+                );
+
+        bearbeiten(eigentuemerId, anzeigeId, json)
+                .andExpect(status().isOk());
+
+        Anzeige anzeige = ladeNeu();
+
+        String erwartet = link.isBlank()
+                ? null
+                : link.strip();
+
+        assertEquals(
+                erwartet,
+                anzeige.getProjektlink()
+        );
+
+        assertEquals(
+                "Neuer Projekttitel",
+                anzeige.getTitel()
+        );
     }
 
     @Test
