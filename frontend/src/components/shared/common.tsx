@@ -7,7 +7,7 @@ import {
   type ComponentProps,
 } from 'react';
 import { Link, useLocation } from 'react-router';
-import { ArrowLeft, ArrowRight, Search, CircleAlert, Inbox } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Search, CircleAlert, Inbox, Eye, EyeOff } from 'lucide-react';
 import { ApiError } from '@/api/client';
 import { TechnologieIcon } from './TechnologieIcon';
 import type { Katalogeintrag } from '@/types/api';
@@ -199,7 +199,47 @@ export function Field({
   );
 }
 export function Input(props: ComponentProps<'input'>) {
-  return <input {...props} className={cn('field', props.className)} />;
+    const [showPassword, setShowPassword] = useState(false);
+
+    if (props.type !== 'password') {
+        return (
+            <input
+                {...props}
+                className={cn('field', props.className)}
+            />
+        );
+    }
+
+    return (
+        <div className="relative">
+            <input
+                {...props}
+                type={showPassword ? 'text' : 'password'}
+                className={cn(
+                    'field devco-password-input pr-12',
+                    props.className,
+                )}
+            />
+
+            <button
+                type="button"
+                disabled={props.disabled}
+                aria-label={
+                    showPassword
+                        ? 'Passwort ausblenden'
+                        : 'Passwort anzeigen'
+                }
+                onClick={() => setShowPassword((previous) => !previous)}
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-primary disabled:opacity-50"
+            >
+                {showPassword ? (
+                    <EyeOff size={19} aria-hidden="true" />
+                ) : (
+                    <Eye size={19} aria-hidden="true" />
+                )}
+            </button>
+        </div>
+    );
 }
 export function MultiSelect({
   options,

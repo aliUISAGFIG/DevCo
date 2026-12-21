@@ -244,4 +244,58 @@
             animation: devco-hero-float 4s ease-in-out infinite;
         }
     }
+    /* DevCo Chat Design */
+
+    .dark .devco-chat {
+        background:
+                radial-gradient(
+                        ellipse at 90% 0%,
+                        rgba(116, 65, 230, 0.09),
+                        transparent 40%
+                ),
+                var(--background);
+    }
+
+    .dark .devco-chat > header {
+        background: #10131d;
+    }
+
+    .dark .devco-chat-bubble {
+        background: #22242f;
+        color: #e8e8f0;
+    }
+
+    .dark .devco-chat-bubble-own {
+        background: linear-gradient(
+                135deg,
+                #543598,
+                #38246e
+        );
+
+        box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .devco-chat-composer {
+        border: 1px solid var(--input-border);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 6px;
+    }
+
+    .devco-chat-composer .field {
+        background: transparent;
+    }
+
+    .devco-chat-composer .field:not([aria-invalid='true']) {
+        border-color: transparent;
+    }
+
+    .dark .devco-chat-composer {
+        background: #11131d;
+        border-color: #444758;
+    }
+    .devco-password-input::-ms-reveal {
+        display: none;
+    }
 }

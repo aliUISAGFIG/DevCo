@@ -159,7 +159,7 @@ export function NeueUnterhaltung({
 
             {/* Noch keine Nachrichten vorhanden. */}
             <div
-                className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto bg-background/50 p-4 text-center">
+                className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto p-4 text-center">
 
                 <MessageSquare className="mb-3 size-10 text-primary/50"/>
 
@@ -175,7 +175,7 @@ export function NeueUnterhaltung({
 
             {/* Eingabe ausschließlich im Nachrichtenbereich. */}
             <form
-                className="shrink-0 space-y-3 border-t bg-card p-3 sm:p-4"
+                className="shrink-0 space-y-3 px-4 pb-4 pt-2"
                 onSubmit={(event) => {
 
                     event.preventDefault();
@@ -197,11 +197,11 @@ export function NeueUnterhaltung({
                     Nachricht
                 </label>
 
-                <div className="flex min-w-0 items-end gap-2 sm:gap-3">
+                <div className="devco-chat-composer flex min-w-0 items-end gap-2">
 
                     <textarea
                         id="ersteNachricht"
-                        rows={2}
+                        rows={1}
                         maxLength={2000}
                         required
                         className="field min-h-11 max-h-32 flex-1 resize-none"
