@@ -25,8 +25,9 @@
 21. Textnachrichten senden und lesen
 22. Gelesen-/Ungelesen-Status
 23. Kategorien und Technologien als serverseitig geladene Auswahldaten
-24. Reaktivieren geschlossener eigener Anzeigen (B.6, geplant)
-25. Einfacher Ungelesen-Indikator am Nachrichten-Link (B.6, geplant; keine Push-Benachrichtigungen)
+24. Reaktivieren geschlossener eigener Anzeigen (B.6, implementiert)
+25. Einfacher Ungelesen-Indikator am Nachrichten-Link (B.6, implementiert; keine Push-Benachrichtigungen)
+26. Anzeigentyp-Filter und eigenständige Vollbild-Chatansicht mit automatisch nachgeladenen älteren Nachrichten
 
 ## Feste MVP-Werte
 

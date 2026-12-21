@@ -63,6 +63,7 @@ Ein `Profil` enthält die öffentlich sichtbaren Informationen eines Benutzers.
 - Beim Erstellen eines Benutzerkontos wird ein leeres Profil angelegt.
 - Der Anzeigename darf über die Profilbearbeitung geändert werden (3–50 Zeichen). Er bleibt eine Eigenschaft des Benutzers und wird in `benutzer.anzeigename` gespeichert.
 - E-Mail und Passwort gehören nicht in das öffentliche Profil.
+- Optionale Profil-Links sind auf HTTP/HTTPS beschränkt.
 - Im MVP existiert kein Profilbild-Upload; Initialen werden aus dem Anzeigenamen erzeugt.
 
 ---
@@ -146,8 +147,9 @@ Eine `Anzeige` repräsentiert ein Kooperationsgesuch.
 
 - Neue Anzeigen starten mit `ACTIVE`.
 - Nur der Eigentümer darf bearbeiten, schließen, reaktivieren oder löschen.
-- B.6 (geplant): Reaktivierung einer nicht gelöschten `CLOSED`-Anzeige setzt den Status auf `ACTIVE`, `geschlossenAm` auf `null` und aktualisiert `aktualisiertAm`. Erneute Reaktivierung von `ACTIVE` ist ein No-op. Erstellungszeit, ID und Beziehungen bleiben erhalten. Soft Delete ist nicht rückgängig zu machen.
-- `VOR_ORT` und `HYBRID` benötigen einen Standort.
+- B.6 (implementiert): Reaktivierung einer nicht gelöschten `CLOSED`-Anzeige setzt den Status auf `ACTIVE`, `geschlossenAm` auf `null` und aktualisiert `aktualisiertAm`. Erneute Reaktivierung von `ACTIVE` ist ein No-op. Erstellungszeit, ID und Beziehungen bleiben erhalten. Soft Delete ist nicht rückgängig zu machen.
+- Eine Anzeige besitzt mindestens eine Arbeitsweise; mehrere Arbeitsweisen können kombiniert werden. Enthält die Auswahl `VOR_ORT` oder `HYBRID`, ist ein Standort erforderlich.
+- Der optionale Projektlink muss eine gültige HTTP-/HTTPS-URL sein.
 - Aktive, nicht gelöschte Anzeigendetails sind öffentlich sichtbar.
 - Geschlossene, nicht gelöschte Anzeigen erscheinen nicht in der öffentlichen Liste. Ihre Details sind nur für den Eigentümer und Benutzer sichtbar, die bereits Teilnehmer einer Unterhaltung zu dieser Anzeige sind.
 - Gelöschte Anzeigen werden per Soft Delete ausgeblendet. Ihr Detailabruf liefert für alle Benutzer `404 Not Found`.
@@ -198,11 +200,12 @@ Eine `Unterhaltung` repräsentiert private Kommunikation im Kontext genau einer 
 
 - Jede Unterhaltung gehört genau zu einer Anzeige.
 - Jede Unterhaltung besteht aus dem Eigentümer der Anzeige und genau einem Interessenten.
-- Eine Unterhaltung kann mehrere Nachrichten enthalten.
+- Eine Unterhaltung enthält mindestens eine Nachricht; weitere Nachrichten können hinzukommen.
 
 ### Geschäftsregeln
 
 - Eigentümer und Interessent dürfen nicht dieselbe Person sein.
+- Eine neue Unterhaltung und ihre erste Nachricht werden atomar gespeichert; bloßes Öffnen eines Chat-Entwurfs erzeugt keine Unterhaltung.
 - Für dieselbe Anzeige und denselben Interessenten existiert höchstens eine Unterhaltung.
 - Nur die beiden Teilnehmer dürfen die Unterhaltung lesen und verwenden.
 - Der Start-Endpoint darf nur bei aktiven, nicht gelöschten Anzeigen verwendet werden; nur dann wird eine bestehende Unterhaltung wiederverwendet.
@@ -249,6 +252,6 @@ Benutzer 1 ────────── 0..* Nachricht (als Absender)
 ```
 
 
-### Ungelesen-Indikator (B.6, geplant)
+### Ungelesen-Indikator (B.6, implementiert)
 
 Der Indikator ist kein eigenes Domain-Objekt: `ungelesen` ist eine abgeleitete boolesche Eigenschaft aus den empfangenen, ungelesenen Nachrichten eigener Unterhaltungen. Der GET verändert keine Entitäten. Auch nach Schließen oder Soft Delete der Anzeige bleiben diese Unterhaltungen berücksichtigt.

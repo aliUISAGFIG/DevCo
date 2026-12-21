@@ -47,7 +47,7 @@ Aktionen:
 
 * Bearbeiten
 * Schließen bei `ACTIVE`
-* Reaktivieren bei `CLOSED` (B.6, geplant; Bestätigungsdialog, danach Anzeigen- und Profilabfragen invalidieren)
+* Reaktivieren bei `CLOSED` (B.6, implementiert; Bestätigungsdialog, danach Anzeigen- und Profilabfragen invalidieren)
 * Löschen
 
 ## 5\. Anzeigendetails
@@ -119,9 +119,9 @@ Nicht implementieren:
 
 Das Büroklammer-/Attachment-Symbol aus dem Mockup wird im MVP ausgeblendet oder deaktiviert.
 
-### B.2/B.3 (laut Entwickler abgenommen)
+### B.2/B.3 (historischer Zwischenstand; Layout durch B.5 ersetzt)
 
-* Postfach zeigt bestehende Unterhaltung direkt oder lokalen Entwurf bei neuer Unterhaltung (auch leeres Postfach). Bei 201 bestehende Conversation oeffnen; bei 200 keine erneute Nachricht, Entwurf kopierbar erhalten. Kein leeres Gespraech erzeugen.
+* Der Kontakt-Einstieg öffnet die bestehende Unterhaltung oder einen lokalen Entwurf bei neuer Unterhaltung (auch bei leerem Postfach). Bei 201 bestehende Conversation oeffnen; bei 200 keine erneute Nachricht, Entwurf kopierbar erhalten. Kein leeres Gespraech erzeugen.
 * Vollflaechige Nachrichtenrouten unter Navigation ohne Footer; zwei Spalten Desktop, mobil Liste oder Chat. Getrennte Scrollbereiche, feste Kopfzeile und Composer. Avatare und Datumstrenner, Light/Dark, Original-Logo, keine neue Attachment-Funktion.
 * Kein Erfolgstoast nach Nachrichtenversand. Fehler und Entwurf bei Fehler erhalten.
 
@@ -130,13 +130,13 @@ Das Büroklammer-/Attachment-Symbol aus dem Mockup wird im MVP ausgeblendet oder
 * Eigene Nachrichten: innerhalb der Blase unten rechts ein grauer Haken (gesendet, `gelesen=false`) oder zwei blaue Haken (gelesen, `gelesen=true`); keine sichtbaren Statuswoerter. Barrierefreier Name und Tooltip bleiben. Fremde Nachrichten ohne Haken. Keine neue Zustellungslogik, Serverwert beim naechsten Abruf.
 * Initial 50 Nachrichten, weitere Seiten automatisch beim Erreichen des oberen Bereichs (IntersectionObserver, 80 px Vorlauf), kein regulaerer Ladebutton. Scrollanker, ID-Deduplizierung und vorhandene Seiten behalten. Keine parallelen Abrufe; Ladehinweis waehrend Anfrage. Bei Fehler Verlauf erhalten, expliziter Fehler-Retry statt automatischer Wiederholung. Keine neue API.
 
-### B.5 (geplant; ersetzt die zweispaltige Darstellung aus B.3)
+### B.5 (implementiert; ersetzt die zweispaltige Darstellung aus B.3)
 
 * `/nachrichten`: eigenstaendige, maximal `max-w-4xl` breite Unterhaltungsliste mit Suche, Aktualisieren, Vorschau und Ungelesen-Zaehlern; Hauptnavigation bleibt, Footer weiterhin ausgeblendet.
 * `/nachrichten/:id` und `/nachrichten/neu/:anzeigenId`: geschuetzte Vollbild-Chatansicht im Browser-Viewport (`h-dvh`), ohne Hauptnavigation, Logo, Profilmenue, Seitenleiste oder Footer. Gemeinsamer Gespraechskopf mit Name, Anzeigentitel und zwei Icon-Links (Zurueck zu `/nachrichten`, Home zu `/`). Navigation auch bei Lade- und Fehlerzustaenden. Kein Anzeigen-Link im Gespraechskopf. Composer unten, Verlauf intern scrollbar, Light/Dark erhalten.
 * Bestehende B.2- und B.4-Regeln bleiben: keine leere Unterhaltung, kein Erfolgstoast, korrekte Lesestatus-Haken und Infinite Scroll. B.5 selbst ohne neue HTTP-Endpoints. Ab B.6 ausschließlich Status-Polling außerhalb der Nachrichtenrouten; kein WebSocket und keine automatische Chat-Aktualisierung. Aktualisierung in der Liste; im Chat durch Wiedereroeffnung oder Reload; ungesendeter Entwurf geht bei Reload verloren.
 
-## 8\. Nachrichtenindikator (15.3 B.6, geplant)
+## 8\. Nachrichtenindikator (15.3 B.6, implementiert)
 
 * Ein kleiner roter Punkt neben `Nachrichten` in der Hauptnavigation, sofern für das angemeldete Konto mindestens eine ungelesene empfangene Nachricht existiert. Auf Mobilgeräten auch am Menü-Auslöser und am Nachrichten-Link des Menüs. Zugängliche Beschriftung „Nachrichten – ungelesene Nachrichten“.
 * `GET /api/unterhaltungen/ungelesen` liefert nur `{ungelesen: boolean}`. Query-Konto-ID dient ausschließlich der Cache-Isolation; die Server-Session ist allein maßgeblich. Sofortige Prüfung und alle zehn Sekunden bei sichtbarem Tab, erneut bei Fokus/Reconnect; keine Abfrage als Gast oder auf `/nachrichten`, `/nachrichten/:id`, `/nachrichten/neu/:anzeigenId`. Keine Hintergrundabfrage. Cache des Indikators wird bei Verlassen des aktiven Query-Kontexts verworfen. Erfolgreicher Read-PATCH invalidiert den Indikator.
@@ -170,9 +170,15 @@ fetch(url, {
 })
 ```
 
-Für `POST`, `PUT`, `PATCH`, `DELETE` wird zusätzlich der CSRF-Token im Header `X-XSRF-TOKEN` gesendet.
+Für `POST`, `PUT`, `PATCH`, `DELETE` wird zusätzlich der CSRF-Token im Header `X-XSRF-TOKEN` gesendet. Geschützte Schreibrequests senden außerdem die erwartete Konto-ID in `X-DevCo-Benutzer`; bei `409 SESSION_CHANGED` nicht automatisch wiederholen. Registrierung und Anmeldung sind von der Kontobindung ausgenommen. Siehe API Contract.
+
+Optionale Projekt-/Profil-Links werden nach dem Trimmen auf gültige HTTP-/HTTPS-URLs mit höchstens 500 Zeichen beschränkt. Leere Eingaben sind zulässig; das Backend bleibt maßgeblich.
 
 ## 12\. Keine erfundenen Endpoints
 
 Wenn für eine UI-Funktion kein Endpoint im `api-contract.md` existiert, darf das Frontend diese Funktion nicht eigenständig als funktionales Feature implementieren.
 
+
+## 13. Branding (Stand 2026-12-21)
+
+DevCo-Logos für Light/Dark Mode, Hero-Bereich auf der Startseite, neu gestaltete Anzeigenkarten und Technologie-Icons sind implementiert. Diese UI-Änderungen erweitern den REST-Vertrag nicht.
