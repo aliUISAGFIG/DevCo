@@ -5,6 +5,7 @@ import {ArrowUpRight, ArrowRight, Search, SlidersHorizontal, X, Plus} from 'luci
 import {api} from '@/api/endpoints';
 import {useCategories, useMe, useTechnologies} from '@/api/queries';
 import {Button} from '@/components/ui/button';
+import heroImage from '@/assets/devco-hero.webp';
 import {Dialog} from '@/components/ui/dialog';
 import {
     EmptyState,
@@ -102,36 +103,56 @@ export function DiscoverPage() {
     return (
         <>
             {isHome ? (
-                <section className="mb-9 border-b pb-8 md:pb-10">
-                    <div className="max-w-3xl">
-                        <p className="eyebrow mb-4 flex items-center gap-2">
-                            <span className="size-1.5 rounded-full bg-primary"/>
-                            Gemeinsam Software entwickeln
-                        </p>
-                        <h1 className="text-[2rem] leading-[1.15] font-semibold tracking-[-.045em] sm:text-5xl">
+                <section className="mb-7 grid items-center gap-6 border-b pb-7 lg:grid-cols-[1.15fr_1fr] lg:gap-8">
+
+                    <div className="min-w-0">
+
+                        <h1 className="text-[2rem] leading-[1.12] font-bold tracking-[-.045em] sm:text-[40px] lg:text-[44px] xl:text-[54px]">
                             Gute Ideen verdienen
                             <br/>
-                            <span className="text-primary">ein gutes Team.</span>
+                            <span className="text-primary">
+                ein gutes Team.
+            </span>
                         </h1>
-                        <p className="mt-4 max-w-xl text-sm text-muted-foreground md:text-base">
-                            DevCo verbindet Menschen für Softwareprojekte. Finde ein Projekt zum Mitmachen oder
+
+                        <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground md:text-[15px]">
+                            DevCo verbindet Menschen für Softwareprojekte.
+                            Finde ein Projekt zum Mitmachen oder
                             Unterstützung für deine eigene Idee.
                         </p>
+
                         <div className="mt-6 flex flex-wrap gap-3">
+
                             <Button asChild>
                                 <a href="#entdecken">
                                     Anzeigen entdecken
                                     <ArrowRight/>
                                 </a>
                             </Button>
+
                             <Button variant="outline" asChild>
                                 <Link to="/anzeigen/neu">
                                     Anzeige aufgeben
                                     <ArrowUpRight/>
                                 </Link>
                             </Button>
+
                         </div>
+
                     </div>
+
+                    <div className="flex min-w-0 items-center justify-center">
+
+                        <img
+                            src={heroImage}
+                            alt=""
+                            width={1586}
+                            height={992}
+                            className="devco-hero-image h-auto w-full max-w-[280px] object-contain sm:max-w-[360px] lg:max-w-[600px]"
+                        />
+
+                    </div>
+
                 </section>
             ) : (
                 <PageHeader
@@ -233,7 +254,7 @@ export function DiscoverPage() {
                                 }
                             />
                         ) : (
-                            <div className="grid gap-5 md:grid-cols-2">
+                            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                                 {ads.data.content.map((a) => (
                                     <AnzeigeCard
                                         key={a.id}

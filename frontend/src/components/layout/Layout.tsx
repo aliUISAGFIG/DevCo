@@ -227,7 +227,7 @@ export function Layout() {
 
         <header className="sticky top-0 z-40 shrink-0 border-b bg-card">
 
-          <div className="flex h-[72px] w-full items-center gap-3 px-4 md:px-6 lg:gap-6">
+          <div className="flex h-[68px] w-full items-center gap-3 px-4 md:px-6 lg:gap-6">
 
             <Logo />
 
