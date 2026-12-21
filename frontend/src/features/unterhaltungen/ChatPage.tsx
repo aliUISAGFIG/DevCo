@@ -69,65 +69,70 @@ export function ChatPage() {
     return (
         <section
             aria-label="Gespräch"
-            className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+            className="devco-chat flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
 
             {/* Gemeinsamer Gesprächskopf für bestehende und neue Unterhaltungen. */}
-            <header className="flex shrink-0 items-center gap-3 border-b bg-card px-3 py-3 sm:px-6">
+            <header className="shrink-0 border-b bg-card">
 
-                {name && (
-                    <Avatar name={name} />
-                )}
+                <div className="mx-auto flex w-full max-w-[960px] items-center gap-3 px-4 py-3">
 
-                <div className="min-w-0 flex-1">
+                    {name && <Avatar name={name} />}
 
-                    <h1 className="truncate text-base font-semibold">
-                        {name ?? 'Unterhaltung'}
-                    </h1>
+                    <div className="min-w-0 flex-1">
 
-                    {titel && (
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                            {titel}
-                        </p>
-                    )}
+                        <h1 className="truncate text-base font-semibold">
+                            {name ?? 'Unterhaltung'}
+                        </h1>
+
+                        {titel && (
+                            <p className="mt-0.5 truncate text-xs text-primary">
+                                {titel}
+                            </p>
+                        )}
+
+                    </div>
+
+                    <nav
+                        aria-label="Chatnavigation"
+                        className="flex shrink-0 items-center gap-2"
+                    >
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="sm:h-9"
+                        >
+                            <Link
+                                to="/nachrichten"
+                                aria-label="Zurück zum Postfach"
+                                title="Zurück zum Postfach"
+                            >
+                                <ArrowLeft aria-hidden="true" />
+                                <span className="hidden sm:inline">
+                        Zurück
+                    </span>
+                            </Link>
+                        </Button>
+
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="icon"
+                            className="sm:size-9"
+                        >
+                            <Link
+                                to="/"
+                                aria-label="Zur Startseite"
+                                title="Zur Startseite"
+                            >
+                                <House aria-hidden="true" />
+                            </Link>
+                        </Button>
+
+                    </nav>
 
                 </div>
-
-                {/* Navigation bleibt auch beim Laden und bei Fehlern erreichbar. */}
-                <nav
-                    aria-label="Chatnavigation"
-                    className="flex shrink-0 items-center gap-2"
-                >
-
-                    <Button
-                        asChild
-                        variant="ghost"
-                        size="icon"
-                    >
-                        <Link
-                            to="/nachrichten"
-                            aria-label="Zurück zum Postfach"
-                            title="Zurück zum Postfach"
-                        >
-                            <ArrowLeft aria-hidden="true" />
-                        </Link>
-                    </Button>
-
-                    <Button
-                        asChild
-                        variant="ghost"
-                        size="icon"
-                    >
-                        <Link
-                            to="/"
-                            aria-label="Zur Startseite"
-                            title="Zur Startseite"
-                        >
-                            <House aria-hidden="true" />
-                        </Link>
-                    </Button>
-
-                </nav>
 
             </header>
 
@@ -156,7 +161,7 @@ export function ChatPage() {
 
                 )}
 
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+            <div className="mx-auto flex min-h-0 min-w-0 w-full max-w-[960px] flex-1 flex-col overflow-y-auto">
 
                 {!gueltigeId ? (
 

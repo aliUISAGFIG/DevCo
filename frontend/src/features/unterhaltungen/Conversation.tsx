@@ -442,7 +442,7 @@ export function Conversation({id}: { id: number }) {
                 tabIndex={0}
                 role="region"
                 aria-label="Nachrichtenverlauf"
-                className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain [overflow-anchor:none] bg-background/50 px-3 py-5 sm:px-6 lg:px-8"
+                className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain [overflow-anchor:none] px-4 py-5"
                 onScroll={(event) => {
 
                     const element = event.currentTarget;
@@ -546,88 +546,75 @@ export function Conversation({id}: { id: number }) {
                             )}
 
                             <motion.article
-                                initial={{opacity: 0, y: 3}}
-                                animate={{opacity: 1, y: 0}}
-                                transition={{duration: 0.18}}
+                                initial={{ opacity: 0, y: 3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.18 }}
                                 className={cn(
-                                    'flex w-full min-w-0 shrink-0 items-start gap-2 sm:gap-3',
-                                    own && 'flex-row-reverse',
+                                    'flex w-full min-w-0 shrink-0 items-end gap-2',
+                                    own ? 'justify-end' : 'justify-start',
+                                    !neuerTag &&
+                                    vorher?.absender.id !== m.absender.id &&
+                                    'mt-3',
                                 )}
                             >
 
-                                <Avatar name={m.absender.anzeigename}/>
+                                {!own && (
+                                    <Avatar name={m.absender.anzeigename} />
+                                )}
 
-                                <div className="min-w-0 max-w-[80%] sm:max-w-[74%]">
+                                <span className="sr-only">
+        {own ? 'Du' : m.absender.anzeigename}
+    </span>
 
-                                    <div
-                                        className={cn(
-                                            'mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground',
-                                            own && 'justify-end',
-                                        )}
-                                    >
+                                <div
+                                    className={cn(
+                                        'devco-chat-bubble flex min-w-0 max-w-[82%] flex-wrap items-end gap-x-3 gap-y-1 rounded-xl px-3 py-2 text-sm sm:max-w-[75%]',
+                                        own
+                                            ? 'devco-chat-bubble-own rounded-br-sm bg-accent'
+                                            : 'rounded-bl-sm bg-muted',
+                                    )}
+                                >
 
-                    <span className="font-medium text-foreground">
-                      {own
-                          ? 'Du'
-                          : m.absender.anzeigename}
-                    </span>
+                                    <p className="min-w-0 whitespace-pre-wrap leading-snug [overflow-wrap:anywhere]">
+                                        {m.inhalt}
+                                    </p>
 
-                                        <time dateTime={m.gesendetAm}>
-                                            {datum(m.gesendetAm, 'HH:mm')}
-                                        </time>
+                                    <span className="ml-auto flex shrink-0 items-center gap-1.5">
 
-                                    </div>
+            <time
+                dateTime={m.gesendetAm}
+                className="text-[10px] text-muted-foreground"
+            >
+                {datum(m.gesendetAm, 'HH:mm')}
+            </time>
 
-                                    {/* متن پیام و وضعیت ارسال داخل یک حباب قرار دارند. */}
-                                    <div
-                                        className={cn(
-                                            'rounded-xl px-4 py-3 text-sm text-foreground',
-                                            own
-                                                ? 'rounded-tr-sm bg-accent'
-                                                : 'rounded-tl-sm bg-muted',
-                                        )}
-                                    >
-
-                                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                                            {m.inhalt}
-                                        </p>
-
-                                        {/* تیک‌ها فقط برای پیام‌های خود کاربر نمایش داده می‌شوند. */}
                                         {own && (
-
                                             <span
                                                 role="img"
                                                 aria-label={lesestatus}
                                                 title={lesestatus}
                                                 className={cn(
-                                                    'mt-1 flex justify-end',
+                                                    'flex items-center',
                                                     m.gelesen
                                                         ? 'text-blue-600 dark:text-blue-400'
                                                         : 'text-muted-foreground',
                                                 )}
                                             >
-
-                        {m.gelesen ? (
-
-                            <CheckCheck
-                                size={16}
-                                aria-hidden="true"
-                            />
-
-                        ) : (
-
-                            <Check
-                                size={16}
-                                aria-hidden="true"
-                            />
-
-                        )}
-
-                      </span>
-
+                    {m.gelesen ? (
+                        <CheckCheck
+                            size={15}
+                            aria-hidden="true"
+                        />
+                    ) : (
+                        <Check
+                            size={15}
+                            aria-hidden="true"
+                        />
+                    )}
+                </span>
                                         )}
 
-                                    </div>
+        </span>
 
                                 </div>
 
@@ -682,7 +669,7 @@ export function Conversation({id}: { id: number }) {
             <form
                 noValidate
                 onSubmit={form.handleSubmit(submit)}
-                className="shrink-0 border-t bg-card p-3 sm:p-4"
+                className="shrink-0 px-4 pb-4 pt-2"
             >
 
                 <label
@@ -692,11 +679,11 @@ export function Conversation({id}: { id: number }) {
                     Nachricht
                 </label>
 
-                <div className="flex min-w-0 items-end gap-2 sm:gap-3">
+                <div className="devco-chat-composer flex min-w-0 items-end gap-2">
 
           <textarea
               id="inhalt"
-              rows={2}
+              rows={1}
               maxLength={2000}
               placeholder="Schreib eine Nachricht …"
               className="field min-h-11 max-h-32 flex-1 resize-none"
