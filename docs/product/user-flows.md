@@ -171,7 +171,7 @@ Anzeige und Postfach prüfen (kein Start-POST)
   ├─ Bestehende Unterhaltung → /nachrichten/{id}
   └─ Fremde aktive Anzeige ohne Unterhaltung
        ↓
-Chat-Entwurf im Postfach öffnen (auch bei leerem Postfach)
+Eigenständige Chat-Entwurfsseite öffnen (auch bei leerem Postfach)
        ↓
 Erste Nachricht im Chat verfassen und Senden (CSRF + Kontobindung)
        ↓
@@ -182,6 +182,8 @@ POST /api/anzeigen/{anzeigeId}/unterhaltungen
 ```
 
 Kein Eingabefeld auf der Anzeige, kein Kontakt-Dialog. Nur der Versand erzeugt eine Unterhaltung. Bei einer zwischenzeitlich entstandenen Unterhaltung (200) bleibt der Entwurf sichtbar und kopierbar. Der Benutzer entscheidet selbst, ob er ihn im bestehenden Gespräch versendet. Beim Laden oder Fehler der Unterhaltungsliste ist der Versand gesperrt. Die HTTP- und Geschäftsregeln ändern sich nicht.
+
+Seit B.5 sind neuer und bestehender Chat eigenständige Vollbildseiten. `/nachrichten` zeigt ausschließlich das Postfach. Der Zurück-Pfeil führt dorthin, Home zu `/`; im Chat gibt es keine Hauptnavigation, Seitenleiste oder Footer. Nachrichten werden beim erneuten Abruf aktualisiert; ältere Seiten werden beim Scrollen nach oben geladen.
 
 ### Geschäftsregeln
 
@@ -236,7 +238,7 @@ Unter „Meine Anzeigen“ behalten
 
 Bestehende Unterhaltungen bleiben verfügbar; neue Unterhaltungen sind nicht mehr möglich.
 
-### Anzeige reaktivieren (B.6, geplant)
+### Anzeige reaktivieren (B.6, implementiert)
 
 ```text
 Eigene CLOSED-Anzeige
@@ -297,6 +299,6 @@ Der Anzeigename darf zusammen mit den Profilinformationen über `PUT /api/profil
 Andere Benutzer können ein öffentliches Profil über die Benutzer-ID ansehen. E-Mail-Adresse und andere Anmeldedaten werden dort nicht ausgegeben.
 
 
-## Flow 7 – Ungelesene Nachrichten erkennen (B.6, geplant)
+## Flow 7 – Ungelesene Nachrichten erkennen (B.6, implementiert)
 
 Angemeldeter Benutzer außerhalb der Nachrichtenrouten → GET `/api/unterhaltungen/ungelesen` sofort und alle zehn Sekunden bei sichtbarem Tab → bei `true` roter Punkt am Nachrichten-Link (mobil zusätzlich am Menü) → Nutzer öffnet das Postfach (Punkt nur visuell ausgeblendet) → ungelesene Unterhaltung öffnen → bestehender PATCH markiert empfangene Nachrichten als gelesen → beim Verlassen des Nachrichtenbereichs erneuter GET → Punkt bleibt nur bei weiteren ungelesenen Nachrichten. Kein GET als Gast, kein Hintergrund-Polling, kein automatisches Markieren durch den Indikator selbst.

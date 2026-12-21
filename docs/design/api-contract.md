@@ -6,6 +6,10 @@ Dieses Dokument ist die **verbindliche Source of Truth** für die REST-API des M
 
 **Basis-Pfad:** `/api`
 
+**Stand 2026-12-21 (19 – Dokumentation):** Quellcodebasis `5296980` (main, Merge der DevCo-Startseitenüberarbeitung). Der Anwendungsname lautet DevCo; Java-Package `de.devco`, Konfiguration `devco.security.*`, Umgebungsvariablen `DEVCO_*` und Pflicht-Header `X-DevCo-Benutzer` sind in der aktuellen Implementierung vorhanden. Die in 17.3 eingeführte HTTP(S)-Linkvalidierung sowie SPA-Sicherheitsheader und Regressionstests sind im Quellcode nachgewiesen. Die manuelle End-to-End-Abnahme 18 wurde vom Entwickler vollständig als erfolgreich gemeldet; Einzelprotokolle und exakter Testcommit fehlen. 36 ältere Surefire-XML-Berichte enthalten 287 fehlerfreie Testausführungen; 14 Vitest-Cache-Dateieinträge melden keinen Fehler. Diese Berichte sind kein unabhängiger neuer Testlauf von `5296980`. Der nachfolgende fachliche REST-Vertrag bleibt unverändert. Aktuelle Abnahme- und Freigabeinformationen: [E2E-Abnahme](../quality/e2e-abnahme.md) und [Projektkontext](../../PROJECT_CONTEXT.md).
+
+**Historische Standangaben (nicht der aktuelle Implementierungsstand):**
+
 **Aktualisierung 2026-12-20 (18):** Neues direkt gelesenes Archiv `Edameh Projekt(20261220-142507).zip`, main `411e20e`, 275 erfolgreiche Backend-Testausfuehrungen und 13 fehlerfreie Vitest-Cache-Dateieintraege. Die vorgeschlagene Haertung aus 17.3 ist in diesem Archiv nicht enthalten; der Entwickler meldet allgemeinen Erfolg. Der Zielvertrag aus 17.3 gilt fuer den entsprechend gehaerteten lokalen Kandidaten, dessen Umsetzung und Tests vor Abnahme nachzuweisen sind. Schritt 18 prueft den bestehenden Vertrag real ueber Browser und Docker; keine neuen Endpunkte, DTOs, Statuscodes, Migrationen oder Geschaeftsregeln. Das Abnahmeprotokoll liegt in `docs/quality/e2e-abnahme.md`; Ergebnisse offen.
 
 **Aktualisierung 2026-12-19 (16.2):** Aktuelle direkt gelesene Basis `Edameh Projekt(20261219-181833).zip`, HEAD-Reflog `1bf0a069` (CI), B.6-Commit `0bad5992`. 36 Surefire-Berichte mit 274 Tests/0 Failures/0 Errors/0 Skipped. 16.1 laut Entwickler abgenommen; 16.2 Docker-Build/HTTP- und HTTPS-Smoke-Tests vorbereitet, Runner-Abnahme offen. Ein noch fehlender geplanter Reaktivierungs-Idempotenztest soll ergaenzt werden. Keine Aenderung des HTTP-Vertrags oder Datenbankschemas.
@@ -155,7 +159,7 @@ Rate Limiting ist im Profil `prod` aktiviert; in der Basiskonfiguration (lokal u
 |githubLink / linkedinLink|gültige HTTP- oder HTTPS-URL, max. 500 Zeichen; optional|
 |titel|5–120 Zeichen|
 |beschreibung|20–5000 Zeichen|
-|projektlink|gültige HTTP- oder HTTPS-URL, max. 500 Zeichen; optional (Zielvertrag 17.3)|
+|projektlink|gültige HTTP- oder HTTPS-URL, max. 500 Zeichen; optional, nach Normalisierung (17.3 implementiert)|
 |technologieIds pro Anzeige|1–10|
 |technologieIds pro Profil|0–20|
 |nachrichteninhalt|1–2000 Zeichen nach dem Trimmen, nicht leer|
@@ -462,7 +466,7 @@ Beispiel:
 
 Bei mehreren `technologieIds` muss eine Anzeige **alle** ausgewählten Technologien enthalten.
 
-**15.3 A – laut Entwickler implementiert und erfolgreich abgenommen:** Der optionale Parameter `anzeigentyp` erlaubt `UNTERSTUETZUNG_GESUCHT` oder `PROJEKT_GESUCHT`. Bei fehlendem oder leerem Parameter werden beide Typen beruecksichtigt. Enum-Namen sind case-sensitive; ungueltige Werte liefern `400 VALIDATION_ERROR` mit `fieldErrors.anzeigentyp`. Beispiel: `GET /api/anzeigen?anzeigentyp=PROJEKT_GESUCHT&arbeitsweise=REMOTE&page=0&size=6`. Die Filter werden per AND vor Sortierung und Pagination angewandt. Sichtbarkeit, Response-Struktur, Authentifizierung, Sortierung, Paging und `/api/anzeigen/meine` bleiben unveraendert. Der neue Parameter war im zuletzt direkt geprueften Archiv vom 2026-12-17 noch nicht implementiert. Der Entwickler meldet anschliessend erfolgreiche Umsetzung und Tests; neue Einzelprotokolle liegen nicht vor.
+**15.3 A – laut Entwickler implementiert und erfolgreich abgenommen:** Der optionale Parameter `anzeigentyp` erlaubt `UNTERSTUETZUNG_GESUCHT` oder `PROJEKT_GESUCHT`. Bei fehlendem oder leerem Parameter werden beide Typen beruecksichtigt. Enum-Namen sind case-sensitive; ungueltige Werte liefern `400 VALIDATION_ERROR` mit `fieldErrors.anzeigentyp`. Beispiel: `GET /api/anzeigen?anzeigentyp=PROJEKT_GESUCHT&arbeitsweise=REMOTE&page=0&size=6`. Die Filter werden per AND vor Sortierung und Pagination angewandt. Sichtbarkeit, Response-Struktur, Authentifizierung, Sortierung, Paging und `/api/anzeigen/meine` bleiben unveraendert. Der Parameter ist in der aktuellen Quellcodebasis implementiert; erfolgreiche Abnahme laut Entwickler.
 
 **Erfolg:** `200 OK`
 
@@ -781,7 +785,7 @@ In beiden Erfolgsfällen:
 - Eine nicht vorhandene Anzeige liefert `404 NOT_FOUND`.
 - Bestehende Unterhaltungen werden direkt über die Unterhaltungs-Endpunkte geöffnet. Bei geschlossenen oder gelöschten Anzeigen darf der Start-Endpoint nicht verwendet werden.
 
-**Frontend-Verwendung seit 15.3 B.2 (laut Entwickler abgenommen):** „Nachricht senden“ auf aktiven fremden Anzeigenkarten und Anzeigendetails oeffnet die geschuetzte React-Route `/nachrichten/neu/:anzeigenId`. Gaeste gelangen zur Anmeldung mit Ruecksprung. Bestehende Unterhaltung direkt oeffnen; andernfalls lokaler Entwurf im Postfach, keine leere Unterhaltung. Erst Senden verwendet den Start-POST mit CSRF und Pflicht-Kontobindung. Bei 201 zur echten Unterhaltung, bei 200 Entwurf erhalten und auf bestehenden Chat verweisen (kein erneuter Versand). Fehler bleiben sichtbar. Kein neuer HTTP-Endpoint.
+**Frontend-Verwendung seit 15.3 B.2 (laut Entwickler abgenommen):** „Nachricht senden“ auf aktiven fremden Anzeigenkarten und Anzeigendetails oeffnet die geschuetzte React-Route `/nachrichten/neu/:anzeigenId`. Gaeste gelangen zur Anmeldung mit Ruecksprung. Bestehende Unterhaltung direkt oeffnen; andernfalls lokaler Entwurf in eigenständiger Chatansicht, keine leere Unterhaltung. Erst Senden verwendet den Start-POST mit CSRF und Pflicht-Kontobindung. Bei 201 zur echten Unterhaltung, bei 200 Entwurf erhalten und auf bestehenden Chat verweisen (kein erneuter Versand). Fehler bleiben sichtbar. Kein neuer HTTP-Endpoint.
 
 **Fehler:** `400`, `401`, `403`, `404`, `409`
 
@@ -921,7 +925,7 @@ Standard:
 - Nachrichten geschlossener und gelöschter Anzeigen bleiben für Teilnehmer verfügbar.
 - Der Abruf verändert weder den Lesestatus noch den Aktivitätszeitpunkt.
 
-**Frontend-Nutzung (Schritt 13.2 implementiert, automatisierte Tests und Zwei-Konten-Grundfluss 13.3 A bestätigt; reale Mehrseiten-Pagination und Scrollposition in 13.3 B offen):** Der Client lädt zunächst Seite 0 mit `size=50`. Historisch wurden weitere Seiten per Klick geladen; seit 15.3 B.4 (laut Entwickler abgenommen) kann der Client bei Sichtbarkeit des Markers am oberen Rand (80 px Vorlauf im Nachrichtenverlauf) automatisch weitere Seiten laden. Keine parallelen Seitenabrufe; Scrollanker und Cache bleiben erhalten. Bei Ladefehler bleibt der Verlauf, ein expliziter Retry ist moeglich. Keine Aenderung von Seitengroesse, Sortierung oder HTTP-Pagination. TanStack Query `useInfiniteQuery` speichert Seiten je Unterhaltung; die Anzeige kehrt die Seitenreihenfolge um, behält die chronologische Reihenfolge innerhalb der Seiten bei und dedupliziert über Nachrichten-ID. Bereits geladene Seiten werden bei expliziter Aktualisierung oder nach erfolgreichem Versand/Lesestatus-UPDATE erneut vom Server gelesen. Offset-Pagination kann bei parallelen Einfügungen Seiten verschieben; ID-Deduplizierung verhindert doppelte Darstellung, garantiert aber keine lückenlose Momentaufnahme. Kein Polling, kein WebSocket, keine neue API.
+**Frontend-Nutzung (Schritt 13.2 implementiert, automatisierte Tests und Zwei-Konten-Grundfluss 13.3 A bestätigt; reale Mehrseiten-Pagination und Scrollposition in 18 laut Entwickler abgenommen):** Der Client lädt zunächst Seite 0 mit `size=50`. Historisch wurden weitere Seiten per Klick geladen; seit 15.3 B.4 (laut Entwickler abgenommen) kann der Client bei Sichtbarkeit des Markers am oberen Rand (80 px Vorlauf im Nachrichtenverlauf) automatisch weitere Seiten laden. Keine parallelen Seitenabrufe; Scrollanker und Cache bleiben erhalten. Bei Ladefehler bleibt der Verlauf, ein expliziter Retry ist moeglich. Keine Aenderung von Seitengroesse, Sortierung oder HTTP-Pagination. TanStack Query `useInfiniteQuery` speichert Seiten je Unterhaltung; die Anzeige kehrt die Seitenreihenfolge um, behält die chronologische Reihenfolge innerhalb der Seiten bei und dedupliziert über Nachrichten-ID. Bereits geladene Seiten werden bei expliziter Aktualisierung oder nach erfolgreichem Versand/Lesestatus-UPDATE erneut vom Server gelesen. Offset-Pagination kann bei parallelen Einfügungen Seiten verschieben; ID-Deduplizierung verhindert doppelte Darstellung, garantiert aber keine lückenlose Momentaufnahme. Kein Polling, kein WebSocket, keine neue API.
 
 **Fehler:** `400`, `401`, `403`, `404`
 
@@ -1033,14 +1037,18 @@ Der Secret- und Repository-Review betrifft Git-Historie, Ignore-Regeln und die l
 Die Dependency- und Image-Pruefung (Maven-Dependency-Inventar, Trivy, npm audit), SHA-Pinning direkter GitHub Actions und Dependabot-Konfiguration betreffen ausschliesslich Build-, CI- und Wartungsprozesse. Keine Aenderung der REST-Endpunkte, JSON-Vertraege, Statuscodes, Session-/CSRF-/Kontobindungsregeln oder DB-Migrationen vorgesehen. Versionsaenderungen nur gezielt nach konkreten Findings und erneuter Abnahme. 17.1 laut Entwickler abgenommen; 17.2 Scans und neuer CI-Lauf noch offen. Letzte direkt gelesene Archivbasis bleibt 19.12.2026 18:18:33. Keine Produktionsfreigabe.
 
 
-### Security-Review 17.3 (Zielvertrag; Abnahme offen)
+### Security-Review 17.3 (implementiert; ältere Nachweise unten)
 
 `POST /api/anzeigen` und `PUT /api/anzeigen/{id}` akzeptieren fuer `projektlink` nur gueltige HTTP-/HTTPS-URLs mit maximal 500 Zeichen nach Normalisierung; null oder leere/whitespace-Eingabe bleibt optional und wird als null behandelt. Andere Protokolle oder ungueltige Werte liefern `400 VALIDATION_ERROR` mit `fieldErrors.projektlink`. Keine automatische Migration vorhandener Links; bestehende ungueltige Links werden weiterhin nicht als klickbare HTTP-/HTTPS-Links dargestellt. Profil-Links bleiben auf HTTP/HTTPS beschraenkt; die Frontend-Formulare verwenden eine entsprechende gemeinsame Validierung. Die REST-Endpunkte, JSON-Feldnamen, Erfolgsstatus, Eigentums-/Teilnehmerregeln, CSRF, Kontobindung und Datenbankmigrationen bleiben unveraendert.
 
-Nginx und Caddy sollen HTML-Antworten der SPA mit X-Frame-Options DENY, CSP `frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`, X-Content-Type-Options nosniff, Referrer-Policy no-referrer und Cache-Control no-store ausliefern; keine vollstaendige script-src-CSP und keine Aenderung des API-Vertrags. Die Smoke-Tests pruefen dies fuer `/`, `/nachrichten/1` und `/index.html` jeweils im HTTP- und TLS-Modus.
+Nginx und Caddy liefern HTML-Antworten der SPA mit X-Frame-Options DENY, CSP `frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`, X-Content-Type-Options nosniff, Referrer-Policy no-referrer und Cache-Control no-store ausliefern; keine vollstaendige script-src-CSP und keine Aenderung des API-Vertrags. Die Smoke-Tests pruefen dies fuer `/`, `/nachrichten/1` und `/index.html` jeweils im HTTP- und TLS-Modus.
 
-Aktuelles Archiv 20.12.2026 00:40:19, HEAD `411e20e`, 275/275 Backend-Testausfuehrungen in mitgelieferten Reports. 17.2 SHA-Pinning, Dependabot und aktualisierte npm-Versionen vorhanden; abschliessende Audit-/Trivy-Berichte nicht vorgelegt. 17.3 Anleitung und statische Teilpruefung, direkte Zod-Assertions und isolierte Nginx-Pruefung erfolgreich; vollstaendige Tests, Caddy, Docker/CI und Browserabnahme noch offen. Keine Produktionsfreigabe.
+Historischer Archivstand 20.12.2026 00:40:19, HEAD `411e20e`, 275/275 Backend-Testausfuehrungen in mitgelieferten Reports. 17.2 SHA-Pinning, Dependabot und aktualisierte npm-Versionen vorhanden; abschliessende Audit-/Trivy-Berichte nicht vorgelegt. 17.3 Anleitung und statische Teilpruefung, direkte Zod-Assertions und isolierte Nginx-Pruefung erfolgreich; vollstaendige Tests, Caddy, Docker/CI und Browserabnahme noch offen. Keine Produktionsfreigabe.
 
-### End-to-End-Abnahme 18 (vorbereitet, kein geaenderter REST-Vertrag)
+### End-to-End-Abnahme 18 (laut Entwickler abgenommen, kein geaenderter REST-Vertrag)
 
 Pruefung des aktuellen lokalen Kandidaten ueber HTTP und HTTPS mit realer Datenbank, unabhaengigen Konten, Session-/CSRF-/Kontobindungsregeln, Anzeigen-Sichtbarkeit, Reaktivierung, Nachrichten, Ungelesen-Indikator und Mehrseitenverlauf. Bestehende Statuscodes gelten unveraendert; insbesondere PUT Anzeige/Profil 200, Start-POST 201 bzw. 200, Folge-Nachrichten 201, Lesen/Schliessen/Reaktivieren/Loeschen 204. Kein GET veraendert den Lesestatus. Die gesamte Unterhaltung wird per Read-PATCH markiert; kein Echtzeit-WebSocket. Details und Nachweisstatus: `docs/quality/e2e-abnahme.md`. Keine Produktionsfreigabe.
+
+### Dokumentationsstand 19
+
+Die Neugestaltung der Startseite und Anzeigenkarten sowie das DevCo-Branding verändern keinen fachlichen Endpoint, DTO, Statuscode oder die Flyway-Migrationen. Der aktuelle Stand umfasst V1–V9. Das README dokumentiert den lokalen HTTP-/TLS-Start. Vor Release 20 sind CI des tatsächlichen Release-Kandidaten, aktuelle Scan-Nachweise und Asset-/Lizenzfragen nochmals zu prüfen.
