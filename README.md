@@ -247,6 +247,19 @@ Die automatisierten Tests decken unter anderem Eigentümer-/Teilnehmerrechte, Va
 
 DevCo ist als lokal reproduzierbares Portfolio-MVP entwickelt worden, nicht als öffentlich betriebener Dienst. Es gibt keinen Echtzeit-Chat per WebSocket, keine Push-Nachrichten, keine Datei-Uploads und kein automatisches Matching. Der Ungelesen-Indikator fragt den Status außerhalb des Nachrichtenbereichs ungefähr alle zehn Sekunden im sichtbaren Tab ab. Neue Nachrichten und Lesestatus im Chat werden beim erneuten Abruf aktualisiert. Offset-Pagination, unpaginierte Inbox und der In-Memory-Rate-Limiter für eine Instanz sind bewusste Grenzen des MVP; Lasttests und ein Produktionsbetrieb sind nicht Teil dieses Releases.
 
-## Lizenz und Marken
+## Urheberrecht und Lizenz
 
-Eine Open-Source-Lizenz wurde noch nicht festgelegt. Eingebundene Technologie-Logos bezeichnen die jeweiligen Technologien; die zugehörigen Marken und Rechte verbleiben bei ihren Rechteinhabern. Herkunft und Lizenzbedingungen der eingebundenen Assets müssen vor einer öffentlichen Freigabe geklärt sein.
+Copyright © 2026 Ali Aghebatbin Ilami.
+Alle Rechte vorbehalten.
+
+DevCo ist ein persönliches Portfolio-Projekt.
+Es wird keine Open-Source-Lizenz gewährt.
+
+Die Nutzung, Vervielfältigung, Veränderung und
+Weiterverbreitung des eigenen Quellcodes bedürfen
+einer ausdrücklichen Genehmigung, soweit sie nicht
+gesetzlich oder durch die GitHub-Nutzungsbedingungen
+gestattet sind.
+
+Drittanbieter-Komponenten unterliegen ihren
+jeweiligen Lizenzbedingungen.
