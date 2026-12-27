@@ -2,7 +2,7 @@ name: edameh-smoke
 
 services:
   postgres:
-    image: postgres:17
+    image: postgres:19
     environment:
       POSTGRES_DB: ${SMOKE_DB_NAME:?SMOKE_DB_NAME fehlt}
       POSTGRES_USER: ${SMOKE_DB_USER:?SMOKE_DB_USER fehlt}
