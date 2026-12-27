@@ -2,7 +2,7 @@ name: edameh-tls
 
 services:
   postgres:
-    image: postgres:17
+    image: postgres:19
     environment:
       POSTGRES_DB: edameh_tls
       POSTGRES_USER: edameh_tls
